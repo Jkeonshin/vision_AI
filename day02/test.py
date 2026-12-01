@@ -1,3 +1,5 @@
+
+#잘못된 부문 =>  여기서는 문자열이라서 -> 1020이 나오는데 
 age1 = input ("작업자 1 나이: ")
 age2 = input ("작업자 2 나이: ")
 print (f"DEBUG: age1={age1}, type={type(age1)}")
