@@ -1,7 +1,7 @@
 allowed = ["김안전", "이작업", "박관리"]
 
 # 1. 작업자 정보 입력
-name = input("작업자 이름: ")
+name = input("작업자 이름: ").strip()
 hour = int(input("출입 시각 (0~23시): "))
 has_id_card = input("출입증이 있나요? (y/n): ") == "y"
 helmet = input("안전모를 착용했나요? (y/n): ") == "y"

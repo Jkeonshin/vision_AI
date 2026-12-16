@@ -20,7 +20,7 @@ elif not has_id_card: #False ?
 elif not (helmet and vest):
     denial = "PPE미착용"
 elif risk_score >= 80:
-    denial = "고위험 구역{risk_score}점수"
+    denial = f"고위험 구역{risk_score}점수"
 
 if denial is None:
     print("출입허가")

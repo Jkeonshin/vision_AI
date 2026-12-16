@@ -1,0 +1,8 @@
+__pycache__/
+.DS_Store
+runs/
+inputs/
+instructor/
+data/
+.venv/
+.env
