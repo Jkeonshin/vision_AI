@@ -1,75 +1,62 @@
-# 원본과 실습 결과를 분리한다. 어느 폴더에서 실행해도 같은 위치를 쓴다.
-import os
-from pathlib import Path
-_file = Path(__file__).resolve()
-_run = _file.parents[1] / "runs" / _file.parent.name / _file.stem
-_run.mkdir(parents=True, exist_ok=True)
-os.chdir(_run)
-
-# 실행 위치와 관계없이 workspace/data를 찾는다.
-_data = _file.parents[2] / "data"
-if not _data.is_dir():  # work만 따로 복사한 경우
-    _data = _file.parents[1] / "data"
-
-# 원본과 겹치지 않게 일차와 실습별로 저장한다.
-_output = _data / "events" / _file.parent.name / _file.stem
-_output.mkdir(parents=True, exist_ok=True)
-
-# ■ 문제  09:00부터 이벤트 10건을 무작위로 만들어 CSV로 저장하고 다시 읽어 확인하라.
-# ■ 데이터  seed 2026, ZONES 3개, TYPES 4개, FIELDS 4칸, start = 2026-12-03 09:00
-# ■ 만들 함수
-#    ① make_event(t) → {발생시각, 위치, 유형, 점수} 한 건
-#       점수는 정상이면 0~40, 아니면 50~100
-#    ② generate(n, start) → 직전 시각에서 3~20분씩 더해 가며 n건
-# ■ 저장  events/sim_20261203.csv (날짜는 start에서 만든다)
-# ■ 출력 예
-#    10건 저장 → events/sim_20261203.csv
-#      2026-12-03 09:06 C구역 위험구역침범 82
-#    마지막 이벤트: 2026-12-03 11:03
-#
-# [힌트] 막히면 하나씩 보세요
-#   • 유형을 먼저 뽑고, 그 유형으로 점수 범위를 정한다
-#   • 시각 → t.strftime("%Y-%m-%d %H:%M")
-#   • t = t + timedelta(minutes=random.randint(3, 20))
-#   • 경로 → os.path.join(_output, "sim_" + start.strftime("%Y%m%d") + ".csv")
-#   • 확인은 list(csv.DictReader(f)) 후 rows[:3], rows[-1]
-
+# 문제  09:00부터 3~20분 간격으로 이벤트 10건을 생성하고 CSV로 저장한 뒤 다시 읽는다.
 import csv, os, random
 from datetime import datetime, timedelta
-random.seed(2026)
+
+random.seed(2026)  # 난수 생성 순서를 고정해 같은 결과를 재현한다.
 ZONES = ["A구역", "B구역", "C구역"]
 TYPES = ["헬멧미착용", "조끼미착용", "위험구역침범", "정상"]
-FIELDS = ["발생시각", "위치", "유형", "점수"]
-start = datetime(2026, 12, 3, 9, 0)
+FIELDS = ["발생시각", "위치", "유형", "점수"]  # CSV에 기록할 열 순서
+start = datetime(2026, 12, 3, 9, 0)  # 첫 이벤트를 만들기 전 기준 시각
 
-# 여기에 코드를 작성하세요
+
+# ① 주어진 시각에 발생한 이벤트 한 건을 딕셔너리로 만든다.
 def make_event(t):
-    kind = random.choice(TYPES)
+    kind = random.choice(TYPES)  # 유형부터 뽑아 점수 범위를 결정한다.
     if kind == "정상":
         score = random.randint(0, 40)
     else:
         score = random.randint(50, 100)
-    return {"발생시각": t.strftime("%Y-%m-%d %H:%M"),
-            "위치":random.choice(ZONES),
-            "유형": kind,
-            "점수": score
-             }
 
-path = os.path.join(_output, "sim_"+start.strftime("%Y%m%d") +".csv")
+    return {
+        "발생시각": t.strftime("%Y-%m-%d %H:%M"),  # 초를 뺀 날짜와 시각
+        "위치": random.choice(ZONES),
+        "유형": kind,
+        "점수": score
+    }
 
+
+# ② 직전 시각에 무작위 간격을 더하면서 n건을 만든다.
 def generate(n, start):
     events = []
+    t = start  # 기준 시각은 파일명에도 쓰므로 따로 보관한다.
     for _ in range(n):
-        start += timedelta(minutes=random.randint(3, 20))
-        events.append(make_event(start))
+        t += timedelta(minutes=random.randint(3, 20))
+        events.append(make_event(t))  # 갱신한 시각으로 한 건씩 추가한다.
     return events
 
-with open(path, "w", newline="", encoding="utf-8") as f:
+
+# ③ 저장 폴더를 만들고 기준 날짜로 파일명을 정한다.
+events = generate(10, start)
+# Cursor 프로젝트에서는 기존 공용 data 폴더에 실습별로 저장한다.
+base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+data = os.path.join(os.path.dirname(base), "data")
+if not os.path.isdir(data):
+    data = os.path.join(base, "data")
+folder = os.path.join(data, "events", "day08", "practice01")
+os.makedirs(folder, exist_ok=True)
+path = os.path.join(folder, "sim_" + start.strftime("%Y%m%d") + ".csv")
+
+# ④ 첫 줄에는 열 이름을, 그 아래에는 이벤트 10건을 쓴다.
+with open(path, "w", encoding="utf-8", newline="") as f:
     writer = csv.DictWriter(f, fieldnames=FIELDS)
     writer.writeheader()
-    writer.writerows(generate(10, start))
-with open(path, encoding="utf-8") as f:
-    rows = list(csv.DictReader(f))
-print(len(rows), "건 저장", path)
-for row in rows[:3] + rows[-1:]:
-    print(*row.values())
+    writer.writerows(events)
+
+# ⑤ 저장한 CSV를 다시 열어 실제 파일 내용을 확인한다.
+with open(path, "r", encoding="utf-8", newline="") as f:
+    rows = list(csv.DictReader(f))  # 각 행을 열 이름으로 조회할 수 있다.
+
+print(f"{len(rows)}건 저장 → {path}")
+for row in rows[:3]:  # 처음 세 건만 출력한다.
+    print(" ", row["발생시각"], row["위치"], row["유형"], row["점수"])
+print("마지막 이벤트:", rows[-1]["발생시각"])  # -1은 마지막 행이다.

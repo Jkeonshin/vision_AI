@@ -31,10 +31,12 @@ def count_by(events, key):
 
 def summarize(name, detections, events):
     v = count_violations(detections)
-    rate = v / len(detections) * 100
-    text = [f"[{name}] 위반 {v}/{len(detections)}프레임 ({rate:.0f}%)",
-            f" 연속 알림 프레임: {find_alert_frames(detections)}"]
-    return text
+    rate = v / len(detections) * 100 if detections else 0  # 빈 기록도 처리한다.
+    return [
+        f"[{name}] 위반 {v}/{len(detections)}프레임 ({rate:.0f}%)",
+        f" 연속 알림 프레임: {find_alert_frames(detections)}",
+        f" 유형별 건수: {count_by(events, 'type')}",  # 이벤트를 유형별로 묶어 센다.
+    ]
 
 
 cams = {
@@ -44,7 +46,8 @@ cams = {
               [{"type": "위험구역침범"}, {"type": "PPE미착용"}]),
 }
 
-for cam in cams:
-    det, e = cams[cam]
-    for line in summarize(cam, det, e):
-        print(line)
+if __name__ == "__main__":
+    for cam, (frames, events) in cams.items():
+        for line in summarize(cam, frames, events):
+            print(line)
+    print("CAM03 2연속 기준:", find_alert_frames(cams["CAM03"][0], n=2))

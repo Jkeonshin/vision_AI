@@ -1,68 +1,41 @@
+# 12월 7일 실습 07 — PPE(개인 보호구) 점검 시스템 만들기
+# 필수 보호구와 실제 착용한 보호구를 비교해 팀별 인원과 종류별 부족 수를 센다.
 
-
-# 실습. PPE 점검 시스템 만들기
-# 목표: 필수 보호구를 집합으로 두고 작업자별·팀별·종류별 미착용을 집계한다
-# 문제
-# 문제 작업자 4명의 착용 보호구를 필수 보호구와 비교해 점검 결과를 집계하라.
-# 데이터 REQUIRED helmet, vest, shoes
-# workers ID: name, team, ppe: 착용 보호구 집합 4명
-# 출력
-# ① 작업자마다 완전 착용 이름: 완전 착용 / 아니면 이름: 빠진 것 미착용
-# ② 팀별 미착용: 팀: 인원
-# ③ 종류별 부족: 보호구: 빠진 사람 수
-# ④ 2개 이상 빠진 사람 위험 작업자: ...
-# 출력 예 일부
-# X이작업: shoes, vest 미착용
-# 위험 작업자: 이작업, 정안전
-
-# 힌트
-# • 빠진 것 REQUIRED infoppe 차
-# 집합
-# • 빈 집합은 False if missing: 이면 미
-# 착용
-# • 팀별·종류별은 카운터 패턴 dk
-# d.getk, 0 1
-# • 종류별은 빠진 것마다 for item in
-# missing:
-# • 빠진 개수는 lenmissing
-
-
-
-REQUIRED = {"helmet", "vest", "shoes"}
+REQUIRED = {"helmet", "vest", "shoes"}  # 안전모, 조끼, 안전화
 workers = {
     "W001": {"name": "김안전", "team": "A팀", "ppe": {"helmet", "vest", "shoes"}},
     "W002": {"name": "이작업", "team": "B팀", "ppe": {"helmet"}},
     "W003": {"name": "박관리", "team": "A팀", "ppe": {"helmet", "vest"}},
-    "W004": {"name": "정안전", "team": "B팀", "ppe": set()},
+    "W004": {"name": "정안전", "team": "B팀", "ppe": set()},  # 착용한 보호구가 없다.
 }
 
-# (1) 작업자마다 완전 착용 이름: 완전 착용 / 아니면 이름: 빠진 것 미착용
+team_bad = {}       # 팀별로 보호구가 하나라도 빠진 사람 수
+missing_count = {}  # 보호구 종류별로 착용하지 않은 사람 수
+danger = []         # 보호구가 두 개 이상 빠진 작업자 명단
 
-#빠진 사람수 
-missing_count = {}
+for wid, info in workers.items():  # 사번과 작업자 정보를 한 쌍씩 꺼낸다.
+    name = info["name"]
+    team = info["team"]
+    missing = REQUIRED - info["ppe"]  # 차집합으로 빠진 보호구만 찾는다.
 
-#미착용인원
-team_bad = {}
+    # ① 빠진 보호구가 없으면 완전 착용으로 출력하고 다음 작업자로 넘어간다.
+    if not missing:
+        print(f"{name}: 완전 착용")
+        continue
 
-#2개이상 빠진사람 
-danger = []
+    print(f"{name}: {sorted(missing)} 미착용")  # 항상 같은 순서로 표시한다.
 
-for wid, info in workers.items():
-    missing = REQUIRED - info["ppe"]
+    # ② 여러 개가 빠져도 팀별 인원은 한 사람당 한 번만 센다.
+    team_bad[team] = team_bad.get(team, 0) + 1
 
-    if missing:
-        print(f"{info['name']}: {sorted(missing)} 미착용")
-        team_bad[info['team']] = team_bad.get(info['team'], 0) + 1
-        for item in missing:
-            missing_count[item] = missing_count.get(item, 0) + 1
+    # ③ 종류별 집계에서는 빠진 보호구를 각각 한 번씩 센다.
+    for item in sorted(missing):
+        missing_count[item] = missing_count.get(item, 0) + 1
 
-        # 장비가 여러 개 빠져도 사람은 한 번만 등록한다.
-        if len(missing) >= 2:
-            danger.append(info['name'])
-    else:
-        print(f"{info['name']}: 완전 착용")
+    # ④ 두 개 이상 빠진 사람의 이름을 한 번만 추가한다.
+    if len(missing) >= 2:
+        danger.append(name)
 
-print(f"팀별 미착용: {team_bad}")
-print(f"종류별 부족: {missing_count}")
-print(f"2개 이상 빠진 사람 위험 작업자: {danger}")
-
+print("팀별 미착용:", team_bad)
+print("종류별 부족:", missing_count)
+print("위험 작업자:", danger)

@@ -1,41 +1,40 @@
-# 원본과 실습 결과를 분리한다. 어느 폴더에서 실행해도 같은 위치를 쓴다.
-import os
-from pathlib import Path
-_file = Path(__file__).resolve()
-_run = _file.parents[1] / "runs" / _file.parent.name / _file.stem
-_run.mkdir(parents=True, exist_ok=True)
-os.chdir(_run)
-
-# 실행 위치와 관계없이 workspace/data를 찾는다.
-_data = _file.parents[2] / "data"
-if not _data.is_dir():  # work만 따로 복사한 경우
-    _data = _file.parents[1] / "data"
-
-# 원본과 겹치지 않게 일차와 실습별로 저장한다.
-_output = _data / "events" / _file.parent.name / _file.stem
-_output.mkdir(parents=True, exist_ok=True)
-
+# 12월 9일 실습 ⑨ — 구역별 점검 결과를 CSV로 저장하고 70점 이상만 출력한다.
 import csv, os
-PATH = _output / "zone_check.csv"
 
-# (1) 헤더 + 3행 저장
-rows = [["구역", "점검자", "점수"],
-        ["A구역", "김안전", "78"],
-        ["B구역", "이작업", "92"],
-        ["C구역", "박관리", "65"]]
+# Cursor에서 실행한 위치와 관계없이 공용 data 아래 실습 폴더에 저장한다.
+from pathlib import Path
+work = Path(__file__).resolve().parents[1]
+data = work.parent / "data"
+if not data.is_dir():
+    data = work / "data"
+folder = data / "events" / "day08" / "exam09"
+os.makedirs(folder, exist_ok=True)
+PATH = folder / "zone_check.csv"
+
+# (1) 헤더와 점검 기록 3행을 저장한다.
+rows = [
+    ["구역", "점검자", "점수"],  # 첫 행은 열 이름이다.
+    ["A구역", "김안전", "78"],
+    ["B구역", "이작업", "92"],
+    ["C구역", "박관리", "65"]
+]
+
+# "w"는 기존 내용을 덮어쓴다. 줄바꿈은 csv 모듈이 처리한다.
 with open(PATH, "w", encoding="utf-8", newline="") as f:
-    writer = csv.writer(f)
-    writer.writerows(rows)
+    writer = csv.writer(f)  # CSV에 쓸 객체를 만든다.
+    writer.writerows(rows)  # 여러 행을 한 번에 저장한다.
 
-# (2) 한 행 이어 쓰기 (a 모드 + writerow)
+# (2) "a" 모드로 기존 파일 끝에 한 행을 추가한다.
 with open(PATH, "a", encoding="utf-8", newline="") as f:
     writer = csv.writer(f)
-    writer.writerow(["D구역", "최작업", "85"])
+    writer.writerow(["D구역", "최작업", "85"])  # 한 행만 추가한다.
 
-# (3) 읽어서 70점 이상만 (점수는 문자열로 읽힌다)
-with open(PATH, "r", encoding="utf-8") as f:
-    reader = csv.reader(f)
-    next(reader)
+# (3) CSV를 다시 읽어 70점 이상인 기록만 출력한다.
+with open(PATH, "r", encoding="utf-8", newline="") as f:
+    reader = csv.reader(f)  # 한 행씩 리스트로 읽는다.
+    header = next(reader)  # 첫 행을 꺼내 두면 반복문은 A구역부터 시작한다.
+
     for row in reader:
-        if int(row[2]) >= 70:
+        # row[0]은 구역, row[1]은 점검자, row[2]는 점수다.
+        if int(row[2]) >= 70:  # 문자열 점수를 정수로 바꿔 비교한다.
             print(f"{row[0]} {row[1]} {row[2]}점")
