@@ -84,13 +84,14 @@ def make_report(rows, violations):
 
 # ===== [10일차 추가 끝] =====
 
-workers = load_json("data/workers.json")
-config = load_json("data/config.json")
-rows = load_access("data/access_log.csv")
+base = os.path.dirname(os.path.abspath(__file__))
+workers = load_json(os.path.join(base, "data", "workers.json"))
+config = load_json(os.path.join(base, "data", "config.json"))
+rows = load_access(os.path.join(base, "data", "access_log.csv"))
 violations = analyze(rows, workers, config)
 report = make_report(rows, violations)
 
-folder = os.path.join("safety_note", "day09")
+folder = os.path.join(base, "safety_note", "day09")
 os.makedirs(folder, exist_ok=True)
 with open(os.path.join(folder, "access_report_20261203.json"), "w", encoding="utf-8") as f:
     json.dump(report, f, ensure_ascii=False, indent=2)

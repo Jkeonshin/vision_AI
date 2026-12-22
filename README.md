@@ -5,7 +5,7 @@
 Cursor에서 이 폴더를 열고 아래 표에서 파일을 선택한 뒤 Run Python File로 실행한다. 맥미니에서 확인한 인터프리터는 `/opt/anaconda3/envs/safety/bin/python`이다. 11일차 이후에는 NumPy, Pillow, Matplotlib, OpenCV를 사용한다.
 
 - 7~8일차는 강사 자료와 교재로 보완했다. 예전 day12·13·14 실습 코드는 각각 day11·12·13으로 정리했다. 이전 day14 스냅샷은 ../data/snapshots/day14에 있다.
-- instructor에는 강사 원본 10개를 보관했다. 실행은 day 폴더의 정리본을 쓴다. 기존 data, day11/data, access_analyzer/data는 원본 보관용이다. 이미지 실습은 ../data의 사진을 우선 사용하고, 없는 사진은 inputs에서 읽는다. 로그 실습은 inputs의 사본을 사용한다.
+- instructor에는 강사 원본 10개를 보관했다. 실행은 day 폴더의 정리본을 쓴다. 기존 data, day11/data, day10/access_analyzer/data는 원본 보관용이다. 이미지 실습은 ../data의 사진을 우선 사용하고, 없는 사진은 inputs에서 읽는다. 로그 실습은 inputs의 사본을 사용한다.
 - day08/practice03은 실행할 때마다 3건씩 누적한다.
 - day13/zone_tool.py는 마우스로 영역을 지정한다. 교재 좌표 재현 명령은 `/opt/anaconda3/envs/safety/bin/python day13/zone_tool.py --demo`다.
 - 검증은 입력 예시와 고정 좌표를 썼다. GUI 드래그, Cursor Tab·Chat·Inline Edit은 검증하지 않았다. 일차별 주의사항은 아래에 표시했다.
@@ -228,6 +228,7 @@ CSV 헤더는 처음에 한 번만 쓴다. 점수 오류는 행별로 처리하�
 | CSV 입장 건수 | [exam01.py](day10/exam01.py) |
 | 필터 함수 비교 | [exam02.py](day10/exam02.py) |
 | 분석기 기본판 | [access_analyzer.py](day10/access_analyzer.py) |
+| 출입 분석기 확장과 자격 만료 알림 | [access_analyzer](day10/access_analyzer/) |
 
 ## 11 · 12.14 · NumPy 배열
 
