@@ -14,7 +14,7 @@ Cursor에서 이 폴더를 열고 아래 표에서 파일을 선택한 뒤 Run P
 
 ## 데이터와 결과 위치
 
-Cursor에서 work.code-workspace를 열면 work와 공용 data가 함께 보인다. 아래 경로는 workspace 기준이다.
+아래 경로는 실습 폴더(`work`)와 공용 데이터 폴더(`data`)가 함께 있는 상위 폴더를 기준으로 한다.
 
 | 위치 | 내용 |
 |---|---|

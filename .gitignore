@@ -6,3 +6,5 @@ instructor/
 data/
 .venv/
 .env
+
+/work.code-workspace
