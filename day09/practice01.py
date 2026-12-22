@@ -21,7 +21,8 @@ import json  # 딕셔너리를 JSON 문자열로 변환한다.
 import os    # 입력 파일과 저장 폴더의 경로를 만든다.
 
 LOG = "data/control_log.txt"
-ROOT = os.path.dirname(os.path.abspath(__file__))  # 현재 파이썬 파일이 있는 폴더
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))  # 실습 파일과 보고서가 있는 폴더
+ROOT = SCRIPT_DIR
 if os.path.basename(ROOT) == "day09":             # Cursor 수업 폴더에서는 한 단계 위가 work다.
     ROOT = os.path.dirname(ROOT)
 
@@ -93,7 +94,7 @@ if __name__ == "__main__":
     text = json.dumps(summary, ensure_ascii=False, indent=2)  # 한글을 유지하고 두 칸씩 들여쓴다.
     print(text)
 
-    folder = os.path.join(ROOT, "reports")
+    folder = os.path.join(SCRIPT_DIR, "reports")
     os.makedirs(folder, exist_ok=True)  # 폴더가 없을 때만 만든다.
     path = os.path.join(folder, "log_summary_20261203.json")
     with open(path, "w", encoding="utf-8") as f:

@@ -161,6 +161,7 @@ print는 화면에 표시하고 return은 호출한 코드에 값을 넘긴다. 
 | 함수 설명문 | [exam11.py](day07/exam11.py) |
 | 람다로 정렬 | [exam12.py](day07/exam12.py) |
 | 순수 함수로 변경 | [practice01.py](day07/practice01.py) |
+| 카메라별 위반과 연속 알림 요약 | [note_functions.py](day07/note_functions.py) |
 | 점검에서 알림까지 | [practice02.py](day07/practice02.py) |
 | 점수 판정 함수 연결 | [practice03.py](day07/practice03.py) |
 | 카메라별 연속 알림 | [practice04.py](day07/practice04.py) |
