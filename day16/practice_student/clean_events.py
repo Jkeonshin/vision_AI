@@ -41,10 +41,11 @@
 # ■ 제출  AI가 만든 코드는 줄마다 자기 말로 주석을 단다
 
 import os
+from pathlib import Path
 import pandas as pd
 
 # 주어진 데이터
-PATH = "data/events_raw.csv"
+PATH = Path(__file__).resolve().parent / "data/events_raw.csv"
 FOLDER = os.path.join("safety_note", "day16")
 COLUMNS = ["이벤트ID", "시각", "구역", "유형", "작업자번호", "신뢰도", "사진"]   # 저장할 열
 

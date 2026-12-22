@@ -23,6 +23,7 @@ view = cv2.imread(str(path))  # 빨간 선을 그리기 위해 원본을 컬러�
 if view is None:  # 컬러 사진도 제대로 열렸는지 확인한다.
     raise FileNotFoundError(path)  # 읽지 못한 파일의 경로를 표시한다.
 cv2.drawContours(view, contours, -1, (0, 0, 255), 2)  # -1은 모든 윤곽선, BGR 빨강, 두께 2픽셀이다.
-output = data / "contours.png"  # 결과를 data에 따로 저장해 원본을 유지한다.
+output = Path(__file__).resolve().parent / "data/contours.png"
+output.parent.mkdir(parents=True, exist_ok=True)  # 결과를 data에 따로 저장해 원본을 유지한다.
 if not cv2.imwrite(str(output), view):  # 결과 그림이 저장됐는지 확인한다.
     raise OSError(f"저장 실패: {output}")  # 저장하지 못한 경로를 알려 준다.

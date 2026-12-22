@@ -23,7 +23,7 @@ mask = np.zeros(img.shape[:2], dtype=np.uint8)  # 한 칸에 한 값만 갖는 �
 cv2.fillPoly(mask, [polygon], 255)  # 위험구역을 흰색으로 표시한다.
 outside = mask == 0  # 다각형 밖에 있는 모든 점을 선택한다.
 print("구역 밖 전체:", outside.sum(), "픽셀", np.array_equal(view[outside], img[outside]))  # 구역 밖의 모든 색을 대조한다.
-out = here if root == here else root / "data/day14/blend"  # 프로젝트에서는 data 아래에 저장한다.
+out = here / "data/blend"  # 프로젝트에서는 data 아래에 저장한다.
 out.mkdir(parents=True, exist_ok=True)  # 저장할 폴더를 준비한다.
 final = view.copy()  # 혼합 결과를 보존한다.
 cv2.polylines(final, [polygon], True, (0, 0, 255), 2)  # 빨간 선으로 경계를 닫는다.

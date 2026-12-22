@@ -3,13 +3,9 @@ import csv, json, os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-if ROOT.name == "day09":  # Cursor에서는 work/day09 안에 이 파일을 둔다.
-    ROOT = ROOT.parent
 CONFIG = ROOT / "data/config.json"
 EVENTS = ROOT / "data/standard_events.csv"
-OUTPUT = ROOT / "events"
-if ROOT.name == "work" and (ROOT.parent / "data").is_dir():
-    OUTPUT = ROOT.parent / "data/events/day09/practice02"
+OUTPUT = ROOT / "data/events/practice02"
 
 
 def load_config(path):

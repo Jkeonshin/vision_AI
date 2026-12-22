@@ -3,8 +3,6 @@ from pathlib import Path       # 실행 위치와 관계없이 로그 파일을 
 
 FMT = "%Y-%m-%d %H:%M:%S"  # 연-월-일 시:분:초 형식
 root = Path(__file__).resolve().parent
-if root.name == "day09":
-    root = root.parent  # Cursor 프로젝트에서는 work/data를 사용한다.
 
 
 def parse_line(line):

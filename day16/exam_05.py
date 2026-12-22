@@ -5,10 +5,11 @@
 # 조건 3. 출력은 파일의 '출력 예'와 같은 모양으로 해 줘.
 # 조건 4. 주석은 달지 마. 주석은 내가 직접 단다.
 
+from pathlib import Path
 import pandas as pd
 
 # 주어진 데이터
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})
 event_inputs = ["E0001", " e0009 ", "E0019", "E0063", "E9999"]
 worker_inputs = [3, "0052", "0099"]
 

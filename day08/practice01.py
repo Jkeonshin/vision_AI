@@ -37,12 +37,8 @@ def generate(n, start):
 
 # ③ 저장 폴더를 만들고 기준 날짜로 파일명을 정한다.
 events = generate(10, start)
-# Cursor 프로젝트에서는 기존 공용 data 폴더에 실습별로 저장한다.
-base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-data = os.path.join(os.path.dirname(base), "data")
-if not os.path.isdir(data):
-    data = os.path.join(base, "data")
-folder = os.path.join(data, "events", "day08", "practice01")
+base = os.path.dirname(os.path.abspath(__file__))
+folder = os.path.join(base, "data", "events", "practice01")
 os.makedirs(folder, exist_ok=True)
 path = os.path.join(folder, "sim_" + start.strftime("%Y%m%d") + ".csv")
 

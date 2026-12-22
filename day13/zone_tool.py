@@ -19,7 +19,7 @@ def image_path(name):
 
 
 # 원본과 겹치지 않게 일차와 실습별로 저장한다.
-_output = _data / "zones" / _file.parent.name / _file.stem
+_output = _file.parent / "data" / "zones" / _file.stem
 _output.mkdir(parents=True, exist_ok=True)
 
 # 기본 실행은 마우스로 선택한다. --demo는 교재 좌표로 재현한다.

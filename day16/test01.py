@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd                             # 판다스를 pd라고 부를게요. 아래의 pd.read_csv()가 판다스 기능이에요.
 
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # 번호를 문자로 읽으니 0055의 앞자리 0이 남아요 → 128행 7열
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # 번호를 문자로 읽으니 0055의 앞자리 0이 남아요 → 128행 7열
 df["시각"] = pd.to_datetime(df["발생시각"], errors="coerce", format="mixed")  # mixed로 날짜 형식을 각각 읽고, coerce로 확인중·11월 31일·빈칸은 NaT 처리 → 3건
 
 

@@ -27,6 +27,7 @@ for c in contours:  # 윤곽선을 하나씩 꺼낸다.
     print(f"통과: 넓이 {area} 위치 {(x, y)} 크기 {w}*{h}")  # 통과한 영역의 정보를 한 줄씩 출력한다.
 
 print(f"전체 {len(contours)}개 중 {kept}개 통과")  # 반복이 끝나면 합계를 한 번만 출력한다.
-output = data / "boxes.png"  # 결과 사진을 data 폴더에 저장한다.
+output = Path(__file__).resolve().parent / "data/boxes.png"
+output.parent.mkdir(parents=True, exist_ok=True)  # 결과 사진을 data 폴더에 저장한다.
 if not cv2.imwrite(str(output), view):  # 초록 박스를 모두 그린 사진이 저장됐는지 확인한다.
     raise OSError(f"저장 실패: {output}")  # 저장에 실패한 경로를 알려 준다.

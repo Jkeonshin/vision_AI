@@ -56,7 +56,7 @@ print(                                                                  # 색만
 )
 
 
-out = data_dir / "day14" / "ratio"  # 비교 그림과 계산 기록을 모은다.
+out = Path(__file__).resolve().parent / "data/ratio"  # 비교 그림과 계산 기록을 모은다.
 out.mkdir(parents=True, exist_ok=True)  # 결과 폴더를 준비한다.
 panels = []  # 두 사진의 비교 화면을 모은다.
 log = []  # 반올림하기 전의 실제 픽셀 수를 기록한다.

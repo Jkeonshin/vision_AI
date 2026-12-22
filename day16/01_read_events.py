@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd  # 표를 다루는 Pandas를 pd라는 이름으로 사용한다.
 
-path = "data/events_raw.csv"  # 프로젝트 폴더를 기준으로 원본 CSV를 찾는다.
+path = Path(__file__).resolve().parent / "data/events_raw.csv"  # 프로젝트 폴더를 기준으로 원본 CSV를 찾는다.
 raw = pd.read_csv(path, encoding="utf-8-sig")  # 기본 설정에서 열의 자료형을 어떻게 정하는지 본다.
 df = pd.read_csv(path, encoding="utf-8-sig", dtype={"작업자번호": "string"})  # 번호 앞의 0을 지킨다.
 print("크기:", df.shape)  # 행 개수와 열 개수를 순서대로 확인한다.

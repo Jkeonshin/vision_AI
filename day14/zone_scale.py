@@ -44,7 +44,7 @@ def tile(image, title):  # 서로 다른 해상도를 보기 편하게 같은 �
 
 def main():                                                              # 설정, 검출, 결과 저장을 차례로 실행한다.
     workspace = Path(__file__).resolve().parents[2]                       # workspace 경로를 찾는다.
-    output_dir = workspace / "data" / "safety_note" / "day14"                     # 결과를 모을 폴더를 정한다.
+    output_dir = Path(__file__).resolve().parent / "data/safety_note"                     # 결과를 모을 폴더를 정한다.
     config_path = output_dir / "zone_config.json"                        # 구역 설정 파일 경로를 정한다.
     if not save_zone_config(config_path, points):                        # 꼭짓점이 부족하면 분석을 종료한다.
         print("꼭짓점이 3개 이상이어야 구역을 저장할 수 있습니다.")

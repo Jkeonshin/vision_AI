@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd                             # 판다스를 pd라고 부를게요. 아래의 pd.read_csv()가 판다스 기능이에요.
 
-df = pd.read_csv('data/events_raw.csv',
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv",
 encoding="utf-8-sig", dtype={"작업자번호": str})
 
 print(df['구역'].unique().tolist())

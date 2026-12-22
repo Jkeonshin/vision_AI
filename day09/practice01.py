@@ -22,9 +22,6 @@ import os    # 입력 파일과 저장 폴더의 경로를 만든다.
 
 LOG = "data/control_log.txt"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))  # 실습 파일과 보고서가 있는 폴더
-ROOT = SCRIPT_DIR
-if os.path.basename(ROOT) == "day09":             # Cursor 수업 폴더에서는 한 단계 위가 work다.
-    ROOT = os.path.dirname(ROOT)
 
 
 # ① 로그 한 줄을 공백으로 나눠 딕셔너리로 바꾼다.
@@ -89,7 +86,7 @@ def summarize(events, bad):
 
 # ⑤ 화면에 출력한 JSON과 같은 내용을 파일에 저장한다.
 if __name__ == "__main__":
-    events, bad = parse_file(os.path.join(ROOT, LOG))
+    events, bad = parse_file(os.path.join(SCRIPT_DIR, LOG))
     summary = summarize(events, bad)
     text = json.dumps(summary, ensure_ascii=False, indent=2)  # 한글을 유지하고 두 칸씩 들여쓴다.
     print(text)

@@ -34,9 +34,10 @@
 #
 # ■ 제출  AI가 만든 코드는 줄마다 자기 말로 주석을 단다
 
+from pathlib import Path
 import pandas as pd
 
 # 주어진 데이터
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})
 
 # 여기에 코드를 작성하세요

@@ -4,8 +4,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-# Cursor에서 어느 폴더를 열어도 work/data를 기준으로 읽는다.
-DATA = Path(__file__).resolve().parents[1] / "data"
+# Cursor에서 어느 폴더를 열어도 work/day09/data를 기준으로 읽는다.
+DATA = Path(__file__).resolve().parent / "data"
 ACCESS = DATA / "access_log.csv"
 CONFIG = DATA / "config.json"
 

@@ -31,10 +31,8 @@ def parse_file(path):
     return events, bad
 
 
-# 실습 파일이 work/day09에 있으면 work/data에서 원본을 읽는다.
+# 실습 파일이 work/day09에 있으면 work/day09/data에서 원본을 읽는다.
 root = Path(__file__).resolve().parent
-if root.name == "day09":
-    root = root.parent
 
 events, bad = parse_file(root / "data/control_log.txt")
 print("처리", len(events), "건 / 깨진 줄 번호:", bad)

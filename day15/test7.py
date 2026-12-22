@@ -20,6 +20,7 @@ for low, high in [(30, 80), (100, 200), (400, 800)]:  # 낮은 기준과 높은 
     e = cv2.Canny(blur, low, high)  # 같은 사진에서 경계로 인정할 밝기 변화의 기준만 바꾼다.
     print((low, high), "경계 픽셀", cv2.countNonZero(e))  # 기준별로 남은 흰 픽셀 수를 출력한다.
 
-output = data / "edge.png"  # 결과를 프로젝트의 data 폴더에 저장한다.
+output = Path(__file__).resolve().parent / "data/edge.png"
+output.parent.mkdir(parents=True, exist_ok=True)  # 결과를 프로젝트의 data 폴더에 저장한다.
 if not cv2.imwrite(str(output), edge):  # 반복문의 마지막 결과 대신 블러 후 100과 200을 적용한 경계를 저장한다.
     raise OSError(f"저장 실패: {output}")  # 저장하지 못한 파일의 경로를 알린다.

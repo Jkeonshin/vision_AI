@@ -57,6 +57,7 @@ clean_mask = cv2.morphologyEx(opened[3], cv2.MORPH_CLOSE, close_kernel)      # O
 print(f"OPEN 3 → CLOSE 5: {scoremask(clean_mask)}")                         # 두 연산을 순서대로 적용한 결과를 출력한다.
 print("정리: OPEN 17에서는 두 조끼 모두 17×17이 온전히 흰 곳이 없어 사라진다.")  # 폭과 내부 구멍을 함께 본다.
 
-output = data / "cleanmask.png"  # 가장 좋은 조합의 마스크를 data에 저장한다.
+output = Path(__file__).resolve().parent / "data/cleanmask.png"
+output.parent.mkdir(parents=True, exist_ok=True)  # 가장 좋은 조합의 마스크를 data에 저장한다.
 if not cv2.imwrite(str(output), clean_mask):  # 저장이 성공했는지 확인한다.
     raise OSError(f"저장 실패: {output}")  # 저장하지 못한 경로를 알려 준다.

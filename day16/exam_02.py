@@ -8,7 +8,7 @@
 from pathlib import Path                                          # 파일 위치를 기준으로 CSV를 찾으려고 Path를 가져와요.
 import pandas as pd                                               # 판다스 이름을 pd로 줄였으니 pd.read_csv()로 읽을 수 있어요.
 
-파일 = Path(__file__).resolve().parents[2] / "data" / "events_raw.csv"  # day17 → work → workspace로 올라가니 → workspace/data/events_raw.csv
+파일 = Path(__file__).resolve().parent / "data/events_raw.csv"  # day16 폴더에서 data/events_raw.csv를 찾아요.
 df = pd.read_csv(파일, dtype={"작업자번호": str})                 # 작업자번호를 문자로 읽으니 0055가 55로 바뀌지 않아요 → 128행 7열
 
 df["발생시각"] = pd.to_datetime(df["발생시각"], format="mixed", errors="coerce")  # 날짜마다 형식을 따로 읽으니 2026/11/02 08:57도 변환돼요 → 2026-11-02 08:57:00

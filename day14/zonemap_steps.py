@@ -51,7 +51,7 @@ for number, (zone, polygon) in enumerate(zip(zones, polygons), start=1):  # 구�
     cv2.putText(legend, label, (left + 22, 35), font, 0.42, (0, 0, 0), 1, cv2.LINE_AA)  # 색 칸 옆에 범례 이름을 쓴다.
 
 zone_map = np.vstack((view, legend))                                     # 안내도 아래에 흰색 범례를 붙인다.
-out = workspace / "data/day14/zonemap"  # 안내도와 비교 그림을 data 아래에 모은다.
+out = Path(__file__).resolve().parent / "data/zonemap"  # 안내도와 비교 그림을 data 아래에 모은다.
 out.mkdir(parents=True, exist_ok=True)  # 폴더가 없으면 만든다.
 steps = np.vstack((np.hstack((img, overlay)), np.hstack((blend, view))))  # 원본, 색칠, 혼합, 번호 표시를 비교한다.
 for filename, frame in [("zonemap.png", zone_map), ("steps.png", steps)]:  # 완성본과 중간 단계를 저장한다.

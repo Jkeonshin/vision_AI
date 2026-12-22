@@ -1,13 +1,10 @@
 # 12월 9일 실습 ⑩ — 표준 이벤트 5건을 CSV에 저장하고 다시 읽어 분석한다.
 import csv, os
 
-# Cursor에서 실행한 위치와 관계없이 공용 data 아래 실습 폴더에 저장한다.
+# Cursor에서 실행한 위치와 관계없이 day08/data 아래 실습 폴더에 저장한다.
 from pathlib import Path
-work = Path(__file__).resolve().parents[1]
-data = work.parent / "data"
-if not data.is_dir():
-    data = work / "data"
-folder = data / "events" / "day08" / "exam10"
+data = Path(__file__).resolve().parent / "data"
+folder = data / "events" / "exam10"
 os.makedirs(folder, exist_ok=True)
 PATH = folder / "standard.csv"
 

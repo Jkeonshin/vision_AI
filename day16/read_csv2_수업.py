@@ -1,8 +1,9 @@
 # 12월 21일 오전 수업 · workspace 폴더 기준
 # 01. CSV를 표로 읽고 크기 확인하기
+from pathlib import Path
 import pandas as pd # 표를 다루는 라이브러리
 import numpy as np # 오전 예제의 import 유지
-path = 'data/events_raw.csv' # workspace 기준 원본 파일
+path = Path(__file__).resolve().parent / "data/events_raw.csv" # day16 기준 원본 파일
 raw = pd.read_csv(path, encoding='utf-8-sig') # 자료형 자동 판단
 df = pd.read_csv(path, encoding='utf-8-sig', dtype={'작업자번호': 'string'}) # 앞의 0 보존
 rows, cols = df.shape # 행 수가 먼저, 열 수가 다음
@@ -185,8 +186,8 @@ print(score[(score < lower) | (score > upper)].tolist()) # 범위 밖 값 찾기
 import pandas as pd  # 표 데이터를 다루는 pandas 불러오기
 
 # 기존 read_cv2.py의 CSV 읽기 설정
-wrong = pd.read_csv('data/events_raw.csv', encoding='utf-8-sig')  # 자료형 자동 판단
-right = pd.read_csv('data/events_raw.csv', encoding='utf-8-sig',
+wrong = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding='utf-8-sig')  # 자료형 자동 판단
+right = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding='utf-8-sig',
                     dtype={'작업자번호': str})  # 번호를 문자로 읽어 앞의 0 유지
 
 # &는 조건을 모두 만족할 때, |는 하나라도 만족할 때 참
@@ -343,7 +344,7 @@ print('-------')                # 출력 구분
 # print(result)                            # 해당 행의 인덱스와 나이 출력
 
 # 16:28 · 유형에서 띄어쓰기가 빠진 행 세기
-df = pd.read_csv('data/events_raw.csv', encoding='utf-8-sig', dtype={'작업자번호': 'string'})  # 이벤트 표 다시 읽기
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding='utf-8-sig', dtype={'작업자번호': 'string'})  # 이벤트 표 다시 읽기
 print(df['유형'].value_counts())                 # 유형별로 몇 건인지 출력
 target = df['유형'] == '안전모미착용'             # 띄어쓰기가 빠진 행만 표시
 print('고치기 전:', target.sum(), '건')          # 표시된 행의 개수 출력
@@ -374,7 +375,7 @@ df.loc[df['구역'].isna(), '확인'] = '구역 확인 필요'  # 구역이 비�
 print(df.loc[df['확인'] != '-', ['이벤트ID', '구역', '확인']])  # 표시된 네 행의 세 열 출력
 
 # 16:42 · 02_select.py 과제 풀이
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # 전처리 전 원본 다시 읽기
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # 전처리 전 원본 다시 읽기
 cols = ["이벤트ID", "발생시각", "신뢰도"]                # 출력할 열 세 개
 cond = (df["구역"] == "A구역") & (df["유형"] == "위험구역 침범")  # 두 조건 모두 충족
 a = df.loc[cond, cols]                                  # 조건에 맞는 행과 세 열 선택
@@ -409,7 +410,7 @@ sort_df = df.sort_values(by=['eng', 'kor'], ascending=[True, True])  # 영어 �
 print(sort_df)  # 두 과목 모두 낮은 점수부터 정렬한 결과 출력
 
 # 17:12 · 02_select.py ③~⑤ — 첫 행과 마지막 행, 작업자 기록, 인덱스 확인
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # 성적표 실습 뒤 원본 이벤트 표 복원
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # 성적표 실습 뒤 원본 이벤트 표 복원
 print("③ 첫 행", df.iloc[0]["이벤트ID"], "/ 마지막 행", df.iloc[-1]["이벤트ID"])  # 처음과 끝의 ID 출력
 worker = df.loc[df["작업자번호"] == "0052", ["이벤트ID", "발생시각", "유형"]]  # 0052번의 세 열 선택
 print("④ 0052번:", len(worker), "건")  # 해당 작업자 기록 수 출력
@@ -428,7 +429,7 @@ df["시각"] = mixed  # 원본 발생시각은 남기고 변환 결과를 새 �
 print(df.loc[df["시각"].isna(), ["이벤트ID", "발생시각", "시각"]])  # 변환 후 비어 있는 행만 비교
 
 # 17:23 · 원본 열의 자료형과 발생시각 앞 5개 확인하기
-df = pd.read_csv('data/events_raw.csv', encoding='utf-8-sig', dtype={'작업자번호': str})  # 변환 전 7열 원본 다시 읽기
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding='utf-8-sig', dtype={'작업자번호': str})  # 변환 전 7열 원본 다시 읽기
 print(df.info())                 # 열별 자료형과 값이 있는 행 수 출력 후 반환값 None 표시
 print(df['발생시각'].head())     # 원본 발생시각 앞 5개 출력
 

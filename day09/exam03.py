@@ -6,13 +6,10 @@ _run = _file.parents[1] / "runs" / _file.parent.name / _file.stem
 _run.mkdir(parents=True, exist_ok=True)
 os.chdir(_run)
 
-# 실행 위치와 관계없이 workspace/data를 찾는다.
-_data = _file.parents[2] / "data"
-if not _data.is_dir():  # work만 따로 복사한 경우
-    _data = _file.parents[1] / "data"
+_data = _file.parent / "data"
 
 # 원본과 겹치지 않게 일차와 실습별로 저장한다.
-_output = _data / "events" / _file.parent.name / _file.stem
+_output = _data / "events" / _file.stem
 _output.mkdir(parents=True, exist_ok=True)
 import shutil
 if not Path("data").exists():

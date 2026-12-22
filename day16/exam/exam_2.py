@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd                                      # 판다스를 pd라는 이름으로 불러온다.
 
-df = pd.read_csv('data/events_raw.csv',                  # 원본 이벤트 CSV를 읽는다.
+df = pd.read_csv(Path(__file__).resolve().parents[1] / "data/events_raw.csv",                  # 원본 이벤트 CSV를 읽는다.
                  encoding='utf-8-sig',                   # UTF-8로 읽고 파일 앞의 BOM이 있으면 처리한다.
                  dtype={'작업자번호': str})                # 작업자번호를 문자열로 읽어 앞자리 0을 보존한다.
 

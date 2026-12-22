@@ -1,7 +1,8 @@
+from pathlib import Path
 import pandas as pd 
 
 
-df=pd.read_csv('data/events_raw.csv', encoding='utf-8-sig')
+df=pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding='utf-8-sig')
 
 #print(df)
 #print(df.shape)

@@ -1,5 +1,6 @@
+from pathlib import Path
 import pandas as pd 
-PATH = "data/events_raw.csv"
+PATH = Path(__file__).resolve().parent / "data/events_raw.csv"
 
 df = pd.read_csv(PATH, encoding="utf-8-sig", dtype={"작업자번호": str})
 

@@ -31,7 +31,7 @@ detections = [
 height, width = img.shape[:2]                      # 배열은 세로, 가로 순서로 읽는다.
 scale = DETECT_W / width                           # 640 ÷ 320 = 2배로 확대된 화면
 zx1, zy1, zx2, zy2 = danger                        # 위험구역의 왼쪽 위와 오른쪽 아래
-folder = data / "evidence" / "day13" / "practice04"
+folder = Path(__file__).resolve().parent / "data/evidence" / "practice04"
 os.makedirs(folder, exist_ok=True)                 # 다른 실습에서 자른 사진과 섞이지 않도록 분리한다.
 intrusions = 0                                     # 침범한 사람만 누적한다.
 results = []                                       # 마지막에 그림을 그릴 때 쓸 판정 결과

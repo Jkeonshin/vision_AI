@@ -14,7 +14,7 @@ from pathlib import Path  # 실행 위치와 관계없이 원본 CSV 경로를 �
 
 import pandas as pd  # CSV를 읽고 표의 데이터를 정리한다.
 
-csv_path = Path(__file__).resolve().parents[3] / "data" / "events_raw.csv"  # workspace의 공용 CSV를 찾는다.
+csv_path = Path(__file__).resolve().parents[1] / "data/events_raw.csv"  # day16의 CSV를 찾는다.
 df = pd.read_csv(csv_path, encoding="utf-8-sig", dtype={"작업자번호": str})  # 작업자번호의 앞자리 0을 보존한다.
 
 # ① 변환 결과를 새 열에 넣고, 실패한 기록의 원본 값을 확인한다.

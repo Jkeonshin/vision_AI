@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd
  
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})
 
 print(df['유형'].value_counts())
 

@@ -1,7 +1,7 @@
 from pathlib import Path  # 실행 위치가 달라도 파일 경로를 찾는다.
 import pandas as pd  # 표를 다루는 판다스를 불러온다.
 
-path = Path(__file__).resolve().parents[2] / "data" / "events_raw.csv"  # 프로젝트의 원본 CSV를 찾는다.
+path = Path(__file__).resolve().parent / "data/events_raw.csv"  # 프로젝트의 원본 CSV를 찾는다.
 df = pd.read_csv(path, encoding="utf-8-sig", dtype={"작업자번호": str})  # 번호 앞의 0을 유지한다.
 before = len(df)  # 정리 전 행 수를 저장한다.
 print("통일 전 중복:", df.duplicated().sum())  # 모든 열이 같은 반복 행만 센다.

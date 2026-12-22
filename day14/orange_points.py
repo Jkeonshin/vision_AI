@@ -53,7 +53,7 @@ for i, (name, (x, y)) in enumerate(points.items(), 1):  # 순서대로 번호를
 print(f"주황 지점: {', '.join(orange_points)}")  # 쉼표로 연결한다.
 if "조끼" in orange_points and "설비 덮개" in orange_points:  # 두 지점의 판정을 확인한다.
     print("확인: 설비 덮개는 사람이 아니지만 조끼와 같은 주황으로 판정된다.")  # 사진을 보고 확인한 한계다.
-out = data / "day14/orange/points.png"  # 원본과 다른 위치에 결과를 저장한다.
+out = Path(__file__).resolve().parent / "data/orange/points.png"  # 원본과 다른 위치에 결과를 저장한다.
 out.parent.mkdir(parents=True, exist_ok=True)  # 결과 폴더를 준비한다.
 if not cv2.imwrite(str(out), view):  # 저장을 확인한다.
     raise OSError(out)  # 실패한 경로를 알려 준다.

@@ -64,7 +64,8 @@ if valid_limits:                                                           # 조
         cv2.putText(view, str(number), label_origin, cv2.FONT_HERSHEY_SIMPLEX, 0.5, green, 2, cv2.LINE_AA)  # 사각형 위에 번호를 쓴다.
         print(f"{number}번 넓이 {area:.1f} 중심 {center}")                 # 번호와 넓이, 중심 좌표를 출력한다.
 
-    output = data / "vestboxes.png"  # 선택한 기준의 결과만 data 폴더에 남긴다.
+    output = Path(__file__).resolve().parent / "data/vestboxes.png"
+    output.parent.mkdir(parents=True, exist_ok=True)  # 선택한 기준의 결과만 data 폴더에 남긴다.
     if not cv2.imwrite(str(output), view):                             # 번호와 사각형을 그린 사진을 저장한다.
         raise OSError(f"저장 실패: {output}")               # 저장에 실패하면 파일명을 알린다.
 else:                                                                      # 정확한 조끼 수를 남긴 기준이 없는 경우다.

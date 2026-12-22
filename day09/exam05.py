@@ -1,10 +1,8 @@
 # 12월 10일 실습 ⑤ — 관제 로그를 조건별로 검색한다.
 from pathlib import Path
 
-# Cursor에서는 work/data, 실습 묶음에서는 코드 옆의 data 폴더를 사용한다.
+# Cursor에서는 work/day09/data, 실습 묶음에서는 코드 옆의 data 폴더를 사용한다.
 root = Path(__file__).resolve().parent
-if root.name == "day09":
-    root = root.parent
 
 with open(root / "data/control_log.txt", "r", encoding="utf-8") as f:
     lines = f.readlines()  # 한 줄씩 리스트에 담아 네 번의 검색에 재사용한다.

@@ -21,7 +21,7 @@ cv2.rectangle(view, (x, top), (right, bottom), (0, 0, 255), -1)  # 빨간 배경
 bg = view.copy()  # 비교용으로 배경만 있는 상태를 남긴다.
 cv2.putText(view, text, (x, y), font, scale, (255, 255, 255), thick)  # 같은 설정으로 흰 글자를 쓴다.
 print("글자 오른쪽 끝:", right, "/ 화면 가로:", img.shape[1])  # 오른쪽 끝이 화면 안인지 확인한다.
-out = here if root == here else root / "data" / "day14" / "text"  # 프로젝트에서는 data 아래에 결과를 모은다.
+out = here / "data/text"  # 프로젝트에서는 data 아래에 결과를 모은다.
 out.mkdir(parents=True, exist_ok=True)  # 결과 폴더가 없으면 만든다.
 pair = cv2.hconcat([bg, view])  # 배경과 완성 화면을 나란히 놓는다.
 for name, frame in [("zone_text.png", view), ("comparison.png", pair)]:  # 결과 두 장을 저장한다.

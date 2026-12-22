@@ -32,10 +32,11 @@
 # ■ 제출  AI가 만든 코드는 줄마다 자기 말로 주석을 단다
 
 import os
+from pathlib import Path
 import pandas as pd
 
 # 주어진 데이터
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig", dtype=str)   # 모두 글자로
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig", dtype=str)   # 모두 글자로
 ZONES = ["A구역", "B구역", "C구역", "출입구"]
 TYPES = ["안전모 미착용", "위험구역 침범", "출입 미승인"]
 FOLDER = os.path.join("safety_note", "day16")

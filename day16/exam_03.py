@@ -1,7 +1,8 @@
+from pathlib import Path
 import pandas as pd  # 데이터 분석을 위한 판다스 불러오기
 
 # 주어진 데이터
-df = pd.read_csv("data/events_raw.csv", encoding="utf-8-sig",
+df = pd.read_csv(Path(__file__).resolve().parent / "data/events_raw.csv", encoding="utf-8-sig",
                  dtype={"작업자번호": str})  # 작업자번호 앞자리 0 유지
 
 before = len(df)  # 중복 제거 전 전체 행 수 저장 → 128행

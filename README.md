@@ -4,8 +4,8 @@
 
 Cursor에서 이 폴더를 열고 아래 표에서 파일을 선택한 뒤 Run Python File로 실행한다. 맥미니에서 확인한 인터프리터는 `/opt/anaconda3/envs/safety/bin/python`이다. 11일차 이후에는 NumPy, Pillow, Matplotlib, OpenCV를 사용한다.
 
-- 7~8일차는 강사 자료와 교재로 보완했다. 예전 day12·13·14 실습 코드는 각각 day11·12·13으로 정리했다. 이전 day14 스냅샷은 ../data/snapshots/day14에 있다.
-- instructor에는 강사 원본 10개를 보관했다. 실행은 day 폴더의 정리본을 쓴다. 기존 data, day11/data, day10/access_analyzer/data는 원본 보관용이다. 이미지 실습은 ../data의 사진을 우선 사용하고, 없는 사진은 inputs에서 읽는다. 로그 실습은 inputs의 사본을 사용한다.
+- 7~8일차는 강사 자료와 교재로 보완했다. 예전 day12·13·14 실습 코드는 각각 day11·12·13으로 정리했다. 이전 스냅샷은 day14/data/snapshots에 있다.
+- instructor에는 강사 원본 10개를 보관했다. 실행은 day 폴더의 정리본을 쓴다. 출입 분석기 전용 입력은 day10/access_analyzer/data에 있다. 이미지 실습은 ../data의 사진을 우선 사용하고, 없는 사진은 inputs에서 읽는다. 로그 실습은 해당 일차의 data 또는 inputs의 사본을 사용한다.
 - day08/practice03은 실행할 때마다 3건씩 누적한다.
 - day13/zone_tool.py는 마우스로 영역을 지정한다. 교재 좌표 재현 명령은 `/opt/anaconda3/envs/safety/bin/python day13/zone_tool.py --demo`다.
 - 검증은 입력 예시와 고정 좌표를 썼다. GUI 드래그, Cursor Tab·Chat·Inline Edit은 검증하지 않았다. 일차별 주의사항은 아래에 표시했다.
@@ -14,18 +14,24 @@ Cursor에서 이 폴더를 열고 아래 표에서 파일을 선택한 뒤 Run P
 
 ## 데이터와 결과 위치
 
-아래 경로는 실습 폴더(`work`)와 공용 데이터 폴더(`data`)가 함께 있는 상위 폴더를 기준으로 한다.
+공용 사진은 `workspace/data`에 두고 일차별 자료는 `workspace/work/dayXX/data`에 둔다. 아래 경로는 `workspace` 기준이다. 데이터 폴더는 Git 추적 대상에서 제외한다.
 
 | 위치 | 내용 |
 |---|---|
-| data/ | 주야간 CCTV, 반전 카메라와 비교용 원본 |
-| data/events/ | 이벤트 CSV와 JSON |
-| data/evidence/ | 증거 이미지와 탐지 영역 |
-| data/snapshots/ | 카메라 스냅샷 |
-| data/zones/ | 구역 설정과 주야간 이미지, 비교 시트 |
-| data/inspections/ | 기존 점검 결과 |
+| data/ | 주야간 CCTV, 반전 카메라, 비교 사진 등 공용 이미지 |
+| work/day08/data/ | 실습별 이벤트 CSV |
+| work/day09/data/ | 관제 로그, 작업자·구역 설정, 표준 이벤트와 집계 결과 |
+| work/day10/data/ | 10일차 과제용 로그 원본 |
+| work/day11/data/ | 출입·관제 로그, 배열로 만든 그림 |
+| work/day12/data/ | 밝기 처리 결과 |
+| work/day13/data/ | 증거 이미지, 점검 결과, 구역 설정과 비교 시트 |
+| work/day14/data/ | 스냅샷, 색상 분석, 구역 표시 결과 |
+| work/day15/data/ | 윤곽선, 마스크, 검출 박스 |
+| work/day16/data/ | 전처리 실습용 events_raw.csv |
+| work/day17/data/ | events.csv, 출입 로그, 요약 및 구역 정보 |
+| manual/archive/ | 날짜별 매뉴얼 제작 보관본 |
 
-각 분류 바로 아래는 이전에 저장한 파일이다. 새 결과는 일차와 실습 이름으로 구분한다. 예를 들어 day13/test7.py는 data/zones/day13/test7/zonenight.png를 쓰고 test6의 결과는 건드리지 않는다.
+같은 이름의 실습 결과는 실습별로 구분한다. 예를 들어 `day13/test7.py`는 `work/day13/data/zones/test7/zonenight.png`에 저장한다.
 
 ## 01 · 11.30 · 첫 프로그램과 자료형
 

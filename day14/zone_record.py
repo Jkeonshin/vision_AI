@@ -7,7 +7,7 @@ import cv2                                                              # 이미
 import numpy as np                                                       # 꼭짓점, 마스크, HSV 범위를 배열로 만든다.
 
 WORKSPACE = Path(__file__).resolve().parents[2]                           # workspace 폴더를 찾는다.
-FOLDER = WORKSPACE / "data" / "safety_note" / "day14" / "exam_9"                             # 앞 실습과 결과를 분리한다.
+FOLDER = Path(__file__).resolve().parent / "data/safety_note" / "exam_9"                             # 앞 실습과 결과를 분리한다.
 USE_MOUSE = False                                                        # True로 바꾸면 마우스로 꼭짓점을 선택한다.
 points = [[180, 130], [290, 130], [310, 150], [310, 225], [180, 225]]       # 기본 위험구역의 꼭짓점 좌표다.
 photos = {"day": "data/cctv_day.png", "orange": "data/cctv_orange.png"}     # 분석할 두 사진의 경로다.
