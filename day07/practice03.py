@@ -19,47 +19,54 @@
 #   • 함수마다 따로 불러 확인한 뒤 연결한다 (normalize(120) → 100?)
 
 
-# 여기에 코드를 작성하세요
-# int(값)
-def parse_score(text):
-    text = text.strip()
-    if text == "":
-        return None, "빈 값"
-    return int(text), None
-
-def normailize(score):
-    if score < 0:
-        return 0
-    elif score > 100:
-        return 100
-    else:
-        return score
-
-def to_grade(score):
-    if score >= 70:
-        return "위험"
-    elif score >= 50:
-        return "주의"
-    else:
-        return "정상"
-
-def process(text):
-    value, err = parse_score(text)   
-    if err:
-        return value, None, err
-    score = normailize(value)
-    return score, to_grade(score), err
-
-def process_all(texts):
-    counts = {}
-    for text in texts:
-        score, grade, err = process(text)
-        if err:
-            print(f"  '{text}' -> 오류: {err}")
-            continue
-        print(f"  '{text}' -> {score}점: {grade}")
-        counts[grade] = counts.get(grade, 0) + 1
-    return counts
-
 raw = ["85", " 42 ", "", "120", "-5", "63"]
-print("등급별", process_all(raw))
+
+
+def parse_score(text):                          # ① 입력 문자열을 검사합니다.
+    text = text.strip()                         # 양쪽 공백을 지웁니다.
+    if text == "":                              # 공백만 있던 입력도 빈 값입니다.
+        return None, "빈 값"                    # 점수 대신 오류를 전달합니다.
+    try:
+        return int(text), None                  # 정수로 바꾸면 오류는 없습니다.
+    except ValueError:
+        return None, "정수가 아님"               # 변환할 수 없는 입력도 따로 처리합니다.
+
+
+def normalize(score):                           # ② 점수를 0~100 범위로 조정합니다.
+    if score < 0:
+        return 0                                # 음수는 0점으로 바꿉니다.
+    if score > 100:
+        return 100                              # 100점 초과는 100점으로 바꿉니다.
+    return score                                # 범위 안의 값은 그대로 돌려줍니다.
+
+
+def to_grade(score):                            # ③ 높은 기준부터 등급을 판정합니다.
+    if score >= 70:
+        return "위험"                           # 70점 이상
+    if score >= 50:
+        return "주의"                           # 50~69점
+    return "정상"                               # 50점 미만
+
+
+def process(text):                              # ④ 한 건을 검사하고 보정한 뒤 판정합니다.
+    value, err = parse_score(text)              # 정수와 오류를 나누어 받습니다.
+    if err:
+        return None, None, err                  # 오류가 있으면 보정과 판정을 생략합니다.
+    score = normalize(value)                    # 보정한 점수를 저장합니다.
+    return score, to_grade(score), None         # 점수, 등급, 오류 순서로 반환합니다.
+
+
+def process_all(texts):                         # ⑤ 전체 결과를 출력하고 등급별로 셉니다.
+    counts = {}                                 # 등급별 건수를 저장합니다.
+    for text in texts:
+        score, grade, err = process(text)       # 원본 문자열을 한 건씩 처리합니다.
+        if err:
+            print(f"  {text!r} → 오류: {err}")  # !r로 따옴표와 원본 공백을 보여 줍니다.
+            continue                            # 오류는 집계에서 빼고 다음 입력으로 넘어갑니다.
+        print(f"  {text!r} → {score}점 {grade}")
+        counts[grade] = counts.get(grade, 0) + 1  # 처음 나온 등급은 0부터 셉니다.
+    return counts                               # 모든 입력을 처리한 뒤 한 번만 반환합니다.
+
+
+if __name__ == "__main__":
+    print("등급별:", process_all(raw))           # 이 파일을 직접 실행할 때만 결과를 출력합니다.

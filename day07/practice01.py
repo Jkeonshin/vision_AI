@@ -16,37 +16,38 @@
 #   • 0으로 나누기 전에 → if count == 0: return 0
 #   • 계산과 출력을 나눈다 → print는 show_status 안에만
 
-# Before : 전역 변수를 바꾸는 함수
-total_score = 0
-event_count = 0
-def add_event_old(score):
-    global total_score, event_count
-    total_score += score
-    event_count += 1
+# Before : 전역 변수를 바꾸는 함수 (비교용)
+# total_score = 0
+# event_count = 0
+# def add_event_old(score):
+#     global total_score, event_count
+#     total_score += score
+#     event_count += 1
 
-add_event_old(45)
-add_event_old(82)
-add_event_old(67)
-add_event_old(90)
-print(f"이벤트 {event_count}건, 합계 {total_score}, 평균 {total_score/event_count:.1f}" )
+scores = [45, 82, 67, 90]                         # 차례로 처리할 이벤트 점수입니다.
 
-# 여기에 코드를 작성하세요
-def add_event(score, total, count):
-    return total + score, count + 1
 
-def average(total, count):
+def add_event(score, total, count):               # ① 점수와 현재 합계, 건수를 받습니다.
+    return total + score, count + 1               # 새 합계와 새 건수를 반환합니다.
+
+
+def average(total, count):                        # ② 합계와 건수로 평균을 구합니다.
+    if count == 0:                                # 기록이 없으면 나눗셈을 하기 전에
+        return 0                                  # 0을 반환하고 함수를 끝냅니다.
+    return total / count                          # 기록이 있으면 평균을 반환합니다.
+
+
+def show_status(total, count):                    # ③ 출력은 이 함수에서만 합니다.
+    avg = average(total, count)                   # 두 경우 모두 같은 평균 함수를 사용합니다.
     if count == 0:
-        return 0
-    return total / count 
-
-def show_status(total, count):
-    print(f"이벤트 {count}건, 합계 {total}, 평균 {average(total, count):.1f}")
-
-scores = [45, 82, 67, 90]
-total, count = 0, 0
-for s in scores:
-    total, count = add_event(s, total, count)
-show_status(total, count)
-#print(f"빈 기록 평균: {average(1000000, 0)}")
+        print(f"빈 기록 평균: {avg}")              # 빈 기록은 0으로 표시합니다.
+    else:
+        print(f"이벤트 {count}건, 합계 {total}, 평균 {avg:.1f}")  # 평균을 소수점 첫째 자리까지 표시합니다.
 
 
+if __name__ == "__main__":                       # 파일을 직접 실행할 때만 실습을 진행합니다.
+    total, count = 0, 0                           # 합계와 건수를 0부터 시작합니다.
+    for s in scores:                              # 점수를 하나씩 꺼냅니다.
+        total, count = add_event(s, total, count)  # 반환받은 두 값을 다음 계산에 사용합니다.
+    show_status(total, count)                     # 네 건을 모두 처리한 결과를 출력합니다.
+    show_status(0, 0)                             # 빈 기록의 평균도 확인합니다.

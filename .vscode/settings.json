@@ -1,0 +1,13 @@
+{
+  "python.defaultInterpreterPath": "/opt/anaconda3/envs/safety/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "search.exclude": {
+    "**/runs/**": true,
+    "**/instructor/**": true
+  },
+  "python-envs.terminal.autoActivationType": "command",
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.DS_Store": true
+  }
+}
