@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>작업장 사진 확인</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #111827;
+    --muted: #4b5563;
+    --line: #e5e7eb;
+    --blue: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  @media (min-width: 900px) {
+    .layout { grid-template-columns: 360px 1fr; }
+  }
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .field { display: flex; flex-direction: column; gap: 10px; }
+  .label { font-size: 20px; font-weight: 700; }
+  .hint { font-size: 16px; color: var(--muted); margin: 0; }
+
+  .drop {
+    position: relative;
+    border: 2px dashed #9ca3af;
+    border-radius: 10px;
+    padding: 24px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .drop.over, .drop:focus-within { border-color: var(--blue); }
+  .drop input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop strong { font-size: 19px; color: var(--blue); }
+  .file-name { font-size: 16px; color: var(--muted); word-break: break-all; }
+
+  .slider-row { display: flex; align-items: center; justify-content: space-between; }
+  .value {
+    font-size: 20px; font-weight: 700; color: var(--blue);
+    min-width: 56px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--blue); height: 28px; }
+  .scale { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); }
+
+  select {
+    font: inherit; font-size: 19px;
+    padding: 12px 14px;
+    border: 1px solid #9ca3af; border-radius: 8px;
+    background: var(--bg); color: var(--text);
+  }
+  select:focus-visible, button:focus-visible, input[type="range"]:focus-visible {
+    outline: 3px solid var(--blue); outline-offset: 2px;
+  }
+
+  button.primary {
+    font: inherit; font-size: 21px; font-weight: 700;
+    padding: 16px;
+    border: none; border-radius: 10px;
+    background: var(--blue); color: var(--bg);
+    cursor: pointer;
+  }
+  button.primary:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+
+  .result { gap: 20px; }
+  .empty {
+    min-height: 480px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: #f9fafb;
+    font-size: 24px; font-weight: 600; color: var(--muted);
+    text-align: center; padding: 24px;
+  }
+  .content { display: none; flex-direction: column; gap: 20px; }
+  .content.show { display: flex; }
+  .section-title { margin: 0; font-size: 20px; font-weight: 700; }
+  .main-canvas-wrap { display: flex; flex-direction: column; gap: 10px; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #f9fafb; }
+  .bottom { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 700px) { .bottom { grid-template-columns: 240px 1fr; } }
+  .crop-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .crop-wrap canvas { border: 1px solid var(--line); }
+  .desc { display: flex; flex-direction: column; gap: 10px; }
+  .desc ol { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 6px; font-size: 19px; }
+  .status { font-size: 17px; color: var(--muted); margin: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>작업장 사진 확인</h1>
+  </header>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="input-title">
+      <h2 id="input-title" class="sr-only">사진 설정</h2>
+
+      <div class="field">
+        <span class="label" id="upload-label">사진 올리기</span>
+        <div class="drop" id="drop">
+          <input type="file" id="file" accept="image/*" aria-labelledby="upload-label" aria-describedby="file-name" />
+          <strong>사진 파일 선택</strong>
+          <span class="hint">또는 여기로 끌어다 놓기</span>
+          <span class="file-name" id="file-name">선택한 파일 없음</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="slider-row">
+          <label class="label" for="brightness">밝기</label>
+          <output class="value" id="brightness-value" for="brightness">0</output>
+        </div>
+        <input type="range" id="brightness" min="-100" max="100" step="1" value="0" />
+        <div class="scale" aria-hidden="true"><span>-100</span><span>0</span><span>100</span></div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="zone">구역 선택</label>
+        <select id="zone">
+          <option value="danger">위험구역</option>
+          <option value="aisle">통로</option>
+        </select>
+      </div>
+
+      <button class="primary" id="analyze" type="button" disabled>분석하기</button>
+      <p class="hint" id="button-hint">사진을 올리면 버튼을 누를 수 있습니다.</p>
+    </section>
+
+    <section class="panel result" aria-labelledby="result-title" aria-live="polite">
+      <h2 id="result-title" class="section-title">결과</h2>
+
+      <div class="empty" id="empty">사진을 먼저 올려 주세요</div>
+
+      <div class="content" id="content">
+        <p class="status" id="status"></p>
+        <div class="main-canvas-wrap">
+          <canvas id="result-canvas" role="img" aria-label="결과 사진"></canvas>
+        </div>
+        <div class="bottom">
+          <div class="crop-wrap">
+            <h3 class="section-title">구역 사진</h3>
+            <canvas id="crop-canvas" role="img" aria-label="선택한 구역만 자른 사진"></canvas>
+          </div>
+          <div class="desc">
+            <h3 class="section-title">설명</h3>
+            <ol id="desc">
+              <li>구역을 고르고 '분석하기'를 눌러 주세요.</li>
+              <li>밝기는 왼쪽 슬라이더로 바꿀 수 있습니다.</li>
+              <li>결과는 이 자리에 표시됩니다.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  const ZONES = {
+    danger: { name: "위험구역", x: 0.55, y: 0.3, w: 0.35, h: 0.45 },
+    aisle:  { name: "통로",     x: 0.08, y: 0.55, w: 0.42, h: 0.38 },
+  };
+  const BLUE = "#1d4ed8";
+
+  const fileInput = document.getElementById("file");
+  const drop = document.getElementById("drop");
+  const fileName = document.getElementById("file-name");
+  const brightness = document.getElementById("brightness");
+  const brightnessValue = document.getElementById("brightness-value");
+  const zoneSelect = document.getElementById("zone");
+  const analyzeBtn = document.getElementById("analyze");
+  const buttonHint = document.getElementById("button-hint");
+  const empty = document.getElementById("empty");
+  const content = document.getElementById("content");
+  const status = document.getElementById("status");
+  const resultCanvas = document.getElementById("result-canvas");
+  const cropCanvas = document.getElementById("crop-canvas");
+  const desc = document.getElementById("desc");
+
+  let image = null;
+  let analyzed = null;
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      fileName.textContent = "사진 파일만 올릴 수 있습니다.";
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      image = img;
+      analyzed = null;
+      fileName.textContent = file.name;
+      analyzeBtn.disabled = false;
+      buttonHint.textContent = "구역을 고른 뒤 버튼을 눌러 주세요.";
+      empty.style.display = "none";
+      content.classList.add("show");
+      render();
+    };
+    img.src = url;
+  }
+
+  fileInput.addEventListener("change", (e) => loadFile(e.target.files[0]));
+  ["dragenter", "dragover"].forEach((t) =>
+    drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); })
+  );
+  ["dragleave", "drop"].forEach((t) =>
+    drop.addEventListener(t, () => drop.classList.remove("over"))
+  );
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    loadFile(e.dataTransfer.files[0]);
+  });
+
+  brightness.addEventListener("input", () => {
+    const v = Number(brightness.value);
+    brightnessValue.textContent = v > 0 ? "+" + v : String(v);
+    render();
+  });
+
+  analyzeBtn.addEventListener("click", () => {
+    if (!image) return;
+    analyzed = zoneSelect.value;
+    render();
+  });
+
+  function drawBase(ctx, w, h) {
+    ctx.filter = "brightness(" + (100 + Number(brightness.value)) + "%)";
+    ctx.drawImage(image, 0, 0, w, h);
+    ctx.filter = "none";
+  }
+
+  function render() {
+    if (!image) return;
+    const w = image.naturalWidth;
+    const h = image.naturalHeight;
+    resultCanvas.width = w;
+    resultCanvas.height = h;
+    const ctx = resultCanvas.getContext("2d");
+    drawBase(ctx, w, h);
+
+    if (!analyzed) {
+      status.textContent = "올린 사진입니다. '분석하기'를 누르면 구역이 표시됩니다.";
+      cropCanvas.width = 240; cropCanvas.height = 160;
+      const c = cropCanvas.getContext("2d");
+      c.clearRect(0, 0, 240, 160);
+      c.fillStyle = "#4b5563";
+      c.font = "600 18px Pretendard, sans-serif";
+      c.textAlign = "center";
+      c.fillText("분석 전입니다", 120, 86);
+      return;
+    }
+
+    const z = ZONES[analyzed];
+    const rx = z.x * w, ry = z.y * h, rw = z.w * w, rh = z.h * h;
+    const lw = Math.max(3, Math.round(w / 200));
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = BLUE;
+    ctx.strokeRect(rx, ry, rw, rh);
+
+    const fs = Math.max(16, Math.round(w / 40));
+    ctx.font = "700 " + fs + "px Pretendard, sans-serif";
+    const pad = fs * 0.4;
+    const tw = ctx.measureText(z.name).width;
+    ctx.fillStyle = BLUE;
+    ctx.fillRect(rx - lw / 2, Math.max(0, ry - fs - pad * 2), tw + pad * 2, fs + pad * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.textBaseline = "top";
+    ctx.fillText(z.name, rx - lw / 2 + pad, Math.max(0, ry - fs - pad * 2) + pad);
+
+    cropCanvas.width = Math.round(rw);
+    cropCanvas.height = Math.round(rh);
+    const c = cropCanvas.getContext("2d");
+    c.filter = "brightness(" + (100 + Number(brightness.value)) + "%)";
+    c.drawImage(image, rx, ry, rw, rh, 0, 0, cropCanvas.width, cropCanvas.height);
+    c.filter = "none";
+
+    resultCanvas.setAttribute("aria-label", "결과 사진, " + z.name + " 표시됨");
+    cropCanvas.setAttribute("aria-label", z.name + "만 자른 사진");
+    status.textContent = z.name + " 확인 결과입니다.";
+
+    const v = Number(brightness.value);
+    const vText = v > 0 ? "+" + v : String(v);
+    desc.innerHTML = "";
+    [
+      "선택한 구역: " + z.name + " (파란 상자로 표시)",
+      "사진 밝기: " + vText + " 적용",
+      "구역 안의 작업자와 물건을 눈으로 직접 확인해 주세요.",
+    ].forEach((t) => {
+      const li = document.createElement("li");
+      li.textContent = t;
+      desc.appendChild(li);
+    });
+  }
+</script>
+</body>
+</html>
