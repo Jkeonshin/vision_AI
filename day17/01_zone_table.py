@@ -38,7 +38,7 @@
 import pandas as pd
 
 # 주어진 데이터 (작업장 이벤트 기록 117건)
-df = pd.read_csv("/Users/jongkeonshin/workspace/work/day17/data/events.csv", encoding="utf-8-sig",
+df = pd.read_csv("data/events.csv", encoding="utf-8-sig",
                  dtype={"작업자번호": str}, parse_dates=["시각"])
 
 # 여기에 코드를 작성하세요

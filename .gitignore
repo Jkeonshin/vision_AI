@@ -8,5 +8,6 @@ day*/data/
 day*/**/data/
 .venv/
 .env
+.gradio/
 
 /work.code-workspace

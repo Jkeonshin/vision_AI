@@ -112,7 +112,7 @@
 
 import pandas as pd
 
-raw = pd.read_csv("/Users/jongkeonshin/workspace/work/day16/data/events_raw.csv",
+raw = pd.read_csv("work/day16/data/events_raw.csv",
                   encoding="utf-8-sig", dtype={"작업자번호": str})
 def unify(df):
     df["구역"] = df["구역"].str.replace(" ", "").str.upper()          # 'A구역 '과 'a구역' 모두 'A구역'이 돼요.

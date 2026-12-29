@@ -88,7 +88,7 @@
 # 조건 4. 작성한 코드를 직접 실행하고 출력 예와 일치하는지 검증해 줘.
 import pandas as pd  # pandas를 pd라는 이름으로 불러와 표 데이터를 다룬다
 
-df = pd.read_csv("/Users/jongkeonshin/workspace/work/day16/data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # CSV 파일을 읽어 df에 저장한다. encoding="utf-8-sig"는 한글을 올바르게 읽고, dtype={"작업자번호": str}는 작업자번호를 문자열로 읽어 앞자리 0을 유지한다
+df = pd.read_csv("work/day16/data/events_raw.csv", encoding="utf-8-sig", dtype={"작업자번호": str})  # CSV 파일을 읽어 df에 저장한다. encoding="utf-8-sig"는 한글을 올바르게 읽고, dtype={"작업자번호": str}는 작업자번호를 문자열로 읽어 앞자리 0을 유지한다
 
 queries = [("2026-11-05", "2026-11-05", "A구역", None),  # 시작일과 종료일이 11월 5일이고, A구역을 조회한다. None은 근무조를 지정하지 않았다는 뜻이다
            ("2026-11-09", "2026-11-13", None, "야간조"),  # 11월 9일부터 13일까지 조회한다. 구역은 전체이고 근무조는 야간조다
