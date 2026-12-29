@@ -23,3 +23,4 @@ fig.write_html("out/flow.html")
 print("상자", len(fig.layout.shapes), "개 / 사람 단계:", [b[0] for b in boxes if b[2]])
 
 
+
