@@ -1,369 +1,573 @@
-# 위험구역 침입 감지판 - Gradio 관제 대시보드 (danger_app.py)
-# 핵심 로직은 danger_core.py에서 불러오고, 이 파일에는 화면 배치와 이벤트 연결만 둔다.
+# 위험구역 침입 대시보드 (danger_app.py)
+# 구성: 상단 시각·대형 KPI 4칸 -> 직접 업로드 + 침입 판정·확대 화면 -> 과거/오늘 이력 조회·차트·CSV 다운로드
 
 import os
-import cv2
+from datetime import datetime
 import pandas as pd
 import gradio as gr
-import danger_core as core
+import numpy as np
 
-# ============================================================
-# 1. 자료읽기 및 초기 설정
-# ============================================================
-CAMERA_NAME, ZONES, BASE_SIZE = core.load_zones()
-ZONE_NAMES = list(ZONES.keys())
-EVENTS = core.load_events()
-ZONE_INFO = core.load_zone_info()
+from danger_core import (
+    ZONE_CONFIG_PATH,
+    EVENTS_PATH,
+    PERIODS,
+    ALL,
+    load_camera_config,
+    load_intrusion_events,
+    safe_read_photo,
+    analyze_cctv,
+    append_live_intrusion,
+    append_today_log,
+    export_dataframe_csv,
+    export_dataframe_json,
+    build_stats_outputs,
+    run_core_tests,
+)
 
-# 예시 사진 4장 (기존 data 폴더의 실제 파일만 사용)
-SAMPLES = [
-    os.path.join(core.DATA_DIR, "cctv_day.png"),
-    os.path.join(core.DATA_DIR, "cctv_night.png"),
-    os.path.join(core.DATA_DIR, "cctv_night_640.png"),
-    os.path.join(core.DATA_DIR, "cctv_orange.png"),
-]
+# =====================================================================
+# [화면 핵심 1] 초기 자료읽기 — 앱 시작 시 기본 '정상' 대기 화면과 과거 통계 54건 준비
+# =====================================================================
+zones, base, camera = load_camera_config(ZONE_CONFIG_PATH)
+zone_names = list(zones.keys())
+events, intrusions, stat_zones = load_intrusion_events(EVENTS_PATH)
 
-# 결과 사진 저장 폴더
-SAVE_DIR = os.path.join(core.BASE_DIR, "outputs")
-os.makedirs(SAVE_DIR, exist_ok=True)
+DEFAULT_ZONE = "위험구역" if "위험구역" in zone_names else zone_names[0]
+DEFAULT_SAFE_PHOTO = safe_read_photo("data/zone_samples/A_safe_empty_zone.png")
+if DEFAULT_SAFE_PHOTO is None:
+    DEFAULT_SAFE_PHOTO = safe_read_photo("data/cctv_day.png")
 
-# 통계 영역 기본 조건값
-FIRST_DAY = f"{EVENTS['시각'].min():%Y-%m-%d}"
-LAST_DAY = f"{EVENTS['시각'].max():%Y-%m-%d}"
-EVENT_ZONES = [core.ALL] + sorted(EVENTS["구역"].unique())
-PERIODS = {
-    "전체": (FIRST_DAY, LAST_DAY),
-    "첫째 주": ("2026-11-02", "2026-11-08"),
-    "둘째 주": ("2026-11-09", "2026-11-13"),
-    "마지막 날": (LAST_DAY, LAST_DAY),
+DEFAULT_PERIOD = "전체"
+DEFAULT_START, DEFAULT_END = PERIODS[DEFAULT_PERIOD]
+
+init_res = analyze_cctv(DEFAULT_SAFE_PHOTO, DEFAULT_ZONE, zones, base, camera)
+(
+    init_total,
+    init_avg,
+    _,
+    init_top_hour,
+    _,
+    init_hour_fig,
+    init_zone_fig,
+    init_list_df,
+) = build_stats_outputs(events, DEFAULT_START, DEFAULT_END, ALL)
+
+init_hist_csv, _ = export_dataframe_csv(init_list_df, filename="intrusion_history.csv")
+init_hist_json, _ = export_dataframe_json(init_list_df, filename="intrusion_history.json")
+
+EMPTY_TODAY_LOG = pd.DataFrame(
+    columns=["점검시각", "판정", "조끼비율", "사진정보"]
+)
+
+
+def now_clock_md():
+    """우측 상단 현재 시각 표시."""
+    return f"### 현재 시각\n# {datetime.now().strftime('%Y-%m-%d  %H:%M:%S')}"
+
+
+def kpi_md(label, value, sub=""):
+    """대형 KPI 카드용 Markdown 문구."""
+    if sub:
+        return f"**{label}**\n# {value}\n{sub}"
+    return f"**{label}**\n# {value}"
+
+
+def status_card_update(status_text, sub_text):
+    """[화면 핵심 2] 현재 침입 판정 카드 색 전환 — 정상=초록 / 침범=빨강 / 재확인=주황."""
+    if status_text.startswith("침범"):
+        color_cls = "kpi-red"
+    elif status_text.startswith("정상"):
+        color_cls = "kpi-green"
+    elif status_text in ("재확인 필요", "야간 보정 필요"):
+        color_cls = "kpi-amber"
+    else:
+        color_cls = "kpi-slate"
+    return gr.update(
+        value=kpi_md("현재 침입 판정", status_text, sub_text),
+        elem_classes=["kpi-card", color_cls],
+    )
+
+
+def summarize_today_intrusions(today_history):
+    """[화면 핵심 3] 오늘 업로드한 사진 중 침범 건수와 누적 감지 인원을 상단 '오늘 침입 내역' 카드로 요약."""
+    total_checks = len(today_history)
+    intrude_cnt = 0
+    intrude_people = 0
+    for row in today_history:
+        st = str(row.get("판정", ""))
+        if st.startswith("침범"):
+            intrude_cnt += 1
+            digits = "".join(ch for ch in st if ch.isdigit())
+            intrude_people += int(digits) if digits else 1
+    if total_checks == 0:
+        return kpi_md("오늘 침입 내역", "0건", "오늘 업로드 기록 없음")
+    return kpi_md(
+        "오늘 침입 내역",
+        f"{intrude_cnt}건",
+        f"오늘 점검 {total_checks}건 · 감지 {intrude_people}명",
+    )
+
+
+# =====================================================================
+# [화면 핵심 4] 사진 업로드 및 조회 버튼 클릭 시 실행되는 콜백 함수
+# =====================================================================
+def run_analysis(photo, live_events, today_history, start, end, prev_marked, prev_cropped):
+    """
+    [이미지 올리면 바로 실행되는 핵심 연결 함수]
+    1) 사진 미업로드(None)면 오류 없이 기존 화면 유지
+    2) danger_core.analyze_cctv()로 자동 판정 (야간 자동 보정 포함)
+    3) 정상·침범 모두 '오늘 점검 이력'에 기록 추가
+    4) 침범일 경우 누적 이벤트(LIVE-001...)에도 추가해 KPI·차트·표·CSV/JSON 다운로드 파일까지 즉시 갱신
+    """
+    if photo is None:
+        total_t, avg_t, _, top_h, notice, h_fig, z_fig, list_df = build_stats_outputs(
+            live_events, start, end, ALL
+        )
+        total_sub = f"{start} ~ {end}" if (h_fig is not None) else notice
+        today_df = pd.DataFrame(today_history) if today_history else EMPTY_TODAY_LOG
+        hist_csv, _ = export_dataframe_csv(list_df, filename="intrusion_history.csv")
+        hist_json, _ = export_dataframe_json(list_df, filename="intrusion_history.json")
+        today_csv, _ = export_dataframe_csv(today_df, filename="today_check_log.csv")
+        today_json, _ = export_dataframe_json(today_df, filename="today_check_log.json")
+        return (
+            now_clock_md(),
+            gr.update(),
+            summarize_today_intrusions(today_history),
+            kpi_md("총 침입 건수", total_t, total_sub),
+            kpi_md("하루 평균", avg_t, f"{start} ~ {end}"),
+            kpi_md("가장 많은 시간", top_h, "취약 시간대"),
+            prev_marked,
+            prev_cropped,
+            live_events,
+            today_history,
+            today_df,
+            end,
+            h_fig,
+            z_fig,
+            list_df,
+            hist_csv,
+            hist_json,
+            today_csv,
+            today_json,
+        )
+
+    res = analyze_cctv(photo, DEFAULT_ZONE, zones, base, camera)
+    updated_events = live_events
+    updated_history = today_history
+    today_df = pd.DataFrame(today_history) if today_history else EMPTY_TODAY_LOG
+    new_end = end
+    is_intrusion = res["status"].startswith("침범")
+
+    if res["status"] not in ("대기 중", "비율 오류", "구역 오류"):
+        updated_history, today_df = append_today_log(
+            today_history, res["status"], res["ratio_text"], res["size_text"]
+        )
+        if is_intrusion:
+            updated_events = append_live_intrusion(live_events, res["status"], zone_label="A구역")
+            today_str = datetime.now().strftime("%Y-%m-%d")
+            end_ts = pd.to_datetime(end, errors="coerce")
+            if pd.isna(end_ts) or end_ts < pd.Timestamp(today_str):
+                new_end = today_str
+
+    total_t, avg_t, _, top_h, notice, h_fig, z_fig, list_df = build_stats_outputs(
+        updated_events, start, new_end, ALL
+    )
+    hist_csv, _ = export_dataframe_csv(list_df, filename="intrusion_history.csv")
+    hist_json, _ = export_dataframe_json(list_df, filename="intrusion_history.json")
+    today_csv, _ = export_dataframe_csv(today_df, filename="today_check_log.csv")
+    today_json, _ = export_dataframe_json(today_df, filename="today_check_log.json")
+    total_sub = f"{start} ~ {new_end}" if (h_fig is not None) else notice
+    sub_text = (
+        res["summary"].splitlines()[0]
+        if res["status"] == "비율 오류"
+        else f"{res['zone_text']} · 조끼 {res['ratio_text']}"
+    )
+    return (
+        now_clock_md(),
+        status_card_update(res["status"], sub_text),
+        summarize_today_intrusions(updated_history),
+        kpi_md("총 침입 건수", total_t, total_sub),
+        kpi_md("하루 평균", avg_t, f"{start} ~ {new_end}"),
+        kpi_md("가장 많은 시간", top_h, "취약 시간대"),
+        res["marked"],
+        res["cropped"],
+        updated_events,
+        updated_history,
+        today_df,
+        new_end,
+        h_fig,
+        z_fig,
+        list_df,
+        hist_csv,
+        hist_json,
+        today_csv,
+        today_json,
+    )
+
+
+def reset_photo_panel():
+    """직접 업로드 칸을 비우고, 우측 화면은 초기 정상 상태로 되돌린다."""
+    return (
+        None,
+        now_clock_md(),
+        status_card_update(
+            init_res["status"],
+            f"기본 감시 상태 · 조끼 {init_res['ratio_text']}",
+        ),
+        init_res["marked"],
+        init_res["cropped"],
+    )
+
+
+def update_stats(start, end, live_events):
+    """시작일·종료일 조건에 맞춰 대형 KPI 카드 3개, 차트 2개, 이력 표, 다운로드 파일을 함께 갱신한다."""
+    total_t, avg_t, _, top_h, notice, h_fig, z_fig, list_df = build_stats_outputs(
+        live_events, start, end, ALL
+    )
+    hist_csv, _ = export_dataframe_csv(list_df, filename="intrusion_history.csv")
+    hist_json, _ = export_dataframe_json(list_df, filename="intrusion_history.json")
+    total_sub = f"{start} ~ {end}" if (h_fig is not None) else notice
+    return (
+        now_clock_md(),
+        kpi_md("총 침입 건수", total_t, total_sub),
+        kpi_md("하루 평균", avg_t, f"{start} ~ {end}"),
+        kpi_md("가장 많은 시간", top_h, "취약 시간대"),
+        h_fig,
+        z_fig,
+        list_df,
+        hist_csv,
+        hist_json,
+    )
+
+
+def reset_stats_filters(live_events):
+    max_day = f"{live_events['시각'].max():%Y-%m-%d}"
+    return DEFAULT_START, max_day
+
+
+# =====================================================================
+# 3. 블랙 관제 테마 & 대형 KPI 카드 스타일
+# =====================================================================
+BLACK_THEME = gr.themes.Base(
+    primary_hue="blue",
+    neutral_hue="slate",
+).set(
+    body_background_fill="#060911",
+    body_background_fill_dark="#060911",
+    body_text_color="#F1F5F9",
+    body_text_color_dark="#F1F5F9",
+    block_background_fill="#111827",
+    block_background_fill_dark="#111827",
+    block_border_color="#1F2937",
+    block_border_color_dark="#1F2937",
+    block_label_background_fill="#0F172A",
+    block_label_background_fill_dark="#0F172A",
+    block_label_text_color="#93C5FD",
+    block_label_text_color_dark="#93C5FD",
+    block_title_text_color="#E2E8F0",
+    block_title_text_color_dark="#E2E8F0",
+    input_background_fill="#0B1220",
+    input_background_fill_dark="#0B1220",
+    input_border_color="#334155",
+    input_border_color_dark="#334155",
+    button_secondary_background_fill="#1E293B",
+    button_secondary_background_fill_dark="#1E293B",
+    button_secondary_text_color="#E2E8F0",
+    button_secondary_text_color_dark="#E2E8F0",
+    table_even_background_fill="#0F172A",
+    table_even_background_fill_dark="#0F172A",
+    table_odd_background_fill="#111827",
+    table_odd_background_fill_dark="#111827",
+)
+
+DASHBOARD_CSS = """
+.kpi-card {
+    border-radius: 10px !important;
+    padding: 13px 16px !important;
+    min-height: 106px !important;
+    border: 1px solid #334155 !important;
 }
+.kpi-card h1 {
+    font-size: 1.85rem !important;
+    font-weight: 800 !important;
+    margin: 4px 0 3px 0 !important;
+    line-height: 1.15 !important;
+    color: #FFFFFF !important;
+}
+.kpi-card p {
+    margin: 0 !important;
+    font-size: 0.83rem !important;
+    color: rgba(255, 255, 255, 0.86) !important;
+}
+.kpi-red     { background: #B91C1C !important; border-color: #EF4444 !important; }
+.kpi-green   { background: #15803D !important; border-color: #22C55E !important; }
+.kpi-crimson { background: #991B1B !important; border-color: #DC2626 !important; }
+.kpi-amber   { background: #B45309 !important; border-color: #F59E0B !important; }
+.kpi-blue    { background: #1E3A5F !important; border-color: #38BDF8 !important; }
+.kpi-slate   { background: #1E293B !important; border-color: #475569 !important; }
+.clock-box {
+    text-align: right !important;
+    background: #0F172A !important;
+    border: 1px solid #1E293B !important;
+    border-radius: 8px !important;
+    padding: 8px 14px !important;
+}
+.clock-box h3 { margin: 0 !important; font-size: 0.8rem !important; color: #93C5FD !important; }
+.clock-box h1 { margin: 2px 0 0 0 !important; font-size: 1.32rem !important; font-weight: 800 !important; color: #F8FAFC !important; }
+.fill-img .image-frame,
+.fill-img .image-container {
+    width: 100% !important;
+    height: 100% !important;
+}
+.fill-img .image-frame img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+}
+"""
 
-# 오른쪽 알림 패널용 최근 '위험구역 침범' 8건 표
-RECENT_INTRUSIONS = core.format_list_view(
-    core.filter_events(EVENTS, kind=core.INTRUSION_KIND)
-)[["시각", "구역", "작업자번호", "신뢰도"]].head(8)
-
-EMPTY_CHECK_LOG = pd.DataFrame(columns=["점검시각", "구역", "판정결과", "비고"])
-
-
-# ============================================================
-# 2. 화면 연결용 콜백 함수
-# ============================================================
-def run_analyze(photo, brightness, contrast, zone_name):
-    """사진과 설정을 받아 핵심 분석 함수를 실행한다."""
-    marked, cropped, mask_rgb, status_ko, summary = core.analyze_photo(
-        photo, brightness, contrast, zone_name, ZONES, BASE_SIZE
-    )
-    return marked, cropped, mask_rgb, status_ko, summary
-
-
-def clear_photo_results():
-    """사진이 바뀌거나 지워지면 이전 분석 결과를 비운다."""
-    return None, None, None, "대기 중", "", ""
-
-
-def reset_photo_controls():
-    """밝기·대비·구역을 처음 값으로 되돌리고 결과 칸을 비운다."""
-    return 0, 1.0, ZONE_NAMES[0], None, None, None, "대기 중", "", "설정을 초기화했습니다."
-
-
-def apply_night_preset():
-    """야간 CCTV 확인에 적합한 권장 보정값(밝기 0, 대비 3.0)을 적용한다."""
-    return 0, 3.0
-
-
-def save_marked_image(marked):
-    """분석 결과 사진을 BGR로 변환해 파일로 저장한다."""
-    if marked is None:
-        return "저장할 결과가 없습니다. 먼저 '침입 분석'을 실행해 주세요."
-    out_path = os.path.join(SAVE_DIR, "intrusion_result.png")
-    bgr = cv2.cvtColor(marked, cv2.COLOR_RGB2BGR)
-    if not cv2.imwrite(out_path, bgr):
-        return f"저장에 실패했습니다: {out_path}"
-    return f"저장 완료: {out_path}"
-
-
-def record_check_result(history, zone_name, status_ko, summary):
-    """현재 판정 결과를 오늘 점검 기록(gr.State + Dataframe)에 추가한다."""
-    if not summary or status_ko in ("대기 중", "비율 불일치", "구역 오류"):
-        table = pd.DataFrame(history) if history else EMPTY_CHECK_LOG
-        return history, table, "기록할 정상 분석 결과가 없습니다. 먼저 사진을 분석해 주세요."
-    first_note = summary.splitlines()[-1].replace("- 권장 조치: ", "")
-    updated, table = core.append_check_log(history, zone_name, status_ko, first_note)
-    return updated, table, f"오늘 점검 기록에 추가했습니다. (누적 {len(updated)}건)"
+NO_TRANSLATE_HEAD = '<meta name="google" content="notranslate">'
+FORCE_DARK_JS = (
+    "() => { "
+    "document.documentElement.lang = 'ko'; "
+    "document.documentElement.setAttribute('translate', 'no'); "
+    "document.body.classList.add('dark'); "
+    "}"
+)
 
 
-def pick_period(period_name):
-    """빠른 기간 라디오 선택에 따라 시작일과 종료일을 바꾼다."""
-    start_day, end_day = PERIODS[period_name]
-    return start_day, end_day
+# =====================================================================
+# [화면 핵심 5] 대시보드 UI 배치 (상단 KPI -> 중단 이미지 업로드·확대 -> 하단 차트·이력·다운로드)
+# =====================================================================
+with gr.Blocks(title="위험구역 침입 대시보드", fill_width=True) as demo:
+    # 브라우저 세션 동안 실시간 침범 이력과 오늘 점검 이력을 기억하는 상태 변수
+    events_state = gr.State(events)
+    today_history_state = gr.State([])
 
-
-def update_dashboard(start, end, zone, mode):
-    """조건에 맞춰 요약 4칸, 안내, 선그래프, 막대그래프, 목록 표를 함께 갱신한다."""
-    only_intrusion = mode == "위험구역 침범만"
-    part, notice = core.query_intrusion_events(
-        EVENTS, start, end, zone, only_intrusion=only_intrusion
-    )
-    total_s, avg_s, top_z, top_h = core.summarize_stats(part, start, end)
-    if notice:
-        empty_list = core.format_list_view(EVENTS.head(0))
-        return total_s, avg_s, top_z, top_h, notice, None, None, empty_list
-
-    hour_fig = core.make_hour_chart(part)
-    zone_fig = core.make_zone_chart(part)
-    list_df = core.format_list_view(part)
-    ok_msg = f"조회 완료: {start} ~ {end} / 구역: {zone} / 대상: {mode} ({len(part)}건)"
-    return total_s, avg_s, top_z, top_h, ok_msg, hour_fig, zone_fig, list_df
-
-
-def reset_dashboard_filters():
-    """통계 조회 조건을 처음 값으로 되돌린다."""
-    return "전체", FIRST_DAY, LAST_DAY, core.ALL, "위험구역 침범만"
-
-
-# ============================================================
-# 3. Gradio 관제 대시보드 화면 구성 (배운 부품만 사용)
-# ============================================================
-with gr.Blocks(title="위험구역 침입 감지판") as demo:
-    check_history = gr.State([])
-
-    gr.Markdown(
-        f"# 위험구역 침입 감지 관제판 ({CAMERA_NAME})\n"
-        "CCTV 사진을 올려 빨간 위험구역(ROI) 침입 여부를 즉시 확인하고, "
-        "하단에서 누적 침입 통계(구역별·시간대별)를 함께 조회합니다."
-    )
-
-    # ---------- 상단 관제 영역: 3단 배치 (왼쪽 조작 / 가운데 모니터링 / 오른쪽 알림) ----------
+    # [상단 헤더] 대시보드 제목 + 현재 시각
     with gr.Row():
-        # [왼쪽] 사진 입력 및 보정 조작 패널
+        with gr.Column(scale=3):
+            gr.Markdown("# 위험구역 침입 대시보드")
         with gr.Column(scale=1):
-            gr.Markdown("### 1. CCTV 입력 및 보정")
-            photo_in = gr.Image(type="numpy", label="CCTV 사진")
-            zone_in = gr.Dropdown(
-                choices=ZONE_NAMES,
-                value="위험구역",
-                label="감시 구역 선택 (zone_config.json)",
-            )
-            brightness_in = gr.Slider(
-                -100, 100, value=0, step=5, label="야간 밝기 보정"
-            )
-            contrast_in = gr.Slider(
-                0.5, 4.0, value=1.0, step=0.1, label="야간 대비 보정 (야간 권장: 3.0)"
-            )
-            with gr.Row():
-                analyze_btn = gr.Button("침입 분석", variant="primary")
-                night_btn = gr.Button("야간 추천값(3.0)")
-            with gr.Row():
-                reset_btn = gr.Button("초기화")
-                save_btn = gr.Button("결과 사진 저장")
-            record_btn = gr.Button("오늘 점검 이력에 기록")
-            gr.Examples(
-                examples=[[path] for path in SAMPLES],
-                inputs=photo_in,
-                label="예시 CCTV 사진 (주간 / 야간 / 640 고해상도 / 주황 설비)",
-            )
+            clock_md = gr.Markdown(value=now_clock_md(), elem_classes=["clock-box"])
 
-        # [가운데] 메인 위험구역 모니터링 화면
-        with gr.Column(scale=2):
-            gr.Markdown("### 2. 위험구역 침입 모니터링")
-            status_out = gr.Textbox(
-                value="대기 중",
-                label="현재 침입 판정 상태",
-                interactive=False,
-            )
-            marked_out = gr.Image(
+    # [상단 핵심 지표 5칸] 현재 침입 판정만 상태 색상(초록/빨강) 전환, 나머지 4칸은 회색 통일
+    init_live_cls = "kpi-red" if init_res["status"].startswith("침범") else "kpi-green"
+    with gr.Row():
+        kpi_live_card = gr.Markdown(
+            value=kpi_md("현재 침입 판정", init_res["status"], f"기본 감시 상태 · 조끼 {init_res['ratio_text']}"),
+            elem_classes=["kpi-card", init_live_cls],
+        )
+        kpi_today_card = gr.Markdown(
+            value=summarize_today_intrusions([]),
+            elem_classes=["kpi-card", "kpi-slate"],
+        )
+        kpi_total_card = gr.Markdown(
+            value=kpi_md("총 침입 건수", init_total, f"{DEFAULT_START} ~ {DEFAULT_END}"),
+            elem_classes=["kpi-card", "kpi-slate"],
+        )
+        kpi_avg_card = gr.Markdown(
+            value=kpi_md("하루 평균", init_avg, f"{DEFAULT_START} ~ {DEFAULT_END}"),
+            elem_classes=["kpi-card", "kpi-slate"],
+        )
+        kpi_hour_card = gr.Markdown(
+            value=kpi_md("가장 많은 시간", init_top_hour, "취약 시간대"),
+            elem_classes=["kpi-card", "kpi-slate"],
+        )
+
+    # ---------- [중단 핵심] CCTV 이미지 올리는 부문 + 판정 결과·확대 화면 ----------
+    gr.Markdown("### 1. CCTV 사진 침입 자동 판정")
+    with gr.Row():
+        # [이미지 올리는 부문] 파일 직접 업로드 전용(웹캠/클립보드 제거) + 분석/초기화 버튼
+        with gr.Column(scale=1):
+            photo_in = gr.Image(
+                value=None,
                 type="numpy",
-                label="관제 결과 화면 (위험구역 ROI 및 상태 배지)",
+                sources=["upload"],
+                height=165,
+                label="CCTV 사진 업로드",
             )
             with gr.Row():
-                crop_out = gr.Image(
+                run_btn = gr.Button("분석", variant="primary")
+                reset_btn = gr.Button("초기화")
+
+        # [결과 출력 부문] 전체 침입 판정 결과(빨간 ROI·탐지 박스) + 위험구역 확대 사진(육안 확인용)
+        with gr.Column(scale=5):
+            with gr.Row():
+                marked_out = gr.Image(
+                    value=init_res["marked"],
                     type="numpy",
+                    interactive=False,
+                    height=360,
+                    elem_classes=["fill-img"],
+                    label="침입 판정 결과 (반투명 ROI · 경고 테두리 · 탐지 박스)",
+                )
+                cropped_out = gr.Image(
+                    value=init_res["cropped"],
+                    type="numpy",
+                    interactive=False,
+                    height=360,
+                    elem_classes=["fill-img"],
                     label="위험구역 확대 사진 (육안 재확인용)",
                 )
-                mask_out = gr.Image(
-                    type="numpy",
-                    label="HSV 조끼 색 감지 영역",
-                )
-            summary_out = gr.Textbox(
-                lines=5,
-                label="분석 요약 및 권장 조치",
-                interactive=False,
-            )
-            action_msg_out = gr.Textbox(
-                label="저장·기록 안내",
-                interactive=False,
-            )
 
-        # [오른쪽] 최근 위험구역 침범 알림 및 현장 구역 정보
-        with gr.Column(scale=1):
-            gr.Markdown("### 3. 침입 알림 및 현장 현황")
-            recent_alert_df = gr.Dataframe(
-                value=RECENT_INTRUSIONS,
-                interactive=False,
-                label="최근 위험구역 침범 알림 (events.csv)",
-            )
-            check_log_df = gr.Dataframe(
-                value=EMPTY_CHECK_LOG,
-                interactive=False,
-                label="오늘 점검 기록",
-            )
-            zone_info_df = gr.Dataframe(
-                value=ZONE_INFO,
-                interactive=False,
-                label="현장 구역별 작업 현황 (zone_info.csv)",
-            )
-
-    # ---------- 하단 누적 통계 대시보드 영역 ----------
-    gr.Markdown("---\n### 4. 누적 위험구역 침범 통계 대시보드")
+    # ---------- [하단 핵심] 기간 조회 · 시간/요일 차트 · 표 · CSV/JSON 1클릭 다운로드 ----------
+    gr.Markdown("### 2. 과거 침입 이력 조회 · 통계 차트 · 다운로드")
     with gr.Row():
-        period_in = gr.Radio(
-            choices=list(PERIODS.keys()),
-            value="전체",
-            label="기간 빠른 선택",
+        start_date = gr.DateTime(
+            DEFAULT_START, include_time=False, type="string", label="시작일"
         )
-        start_in = gr.DateTime(
-            FIRST_DAY, include_time=False, type="string", label="시작일"
+        end_date = gr.DateTime(
+            DEFAULT_END, include_time=False, type="string", label="종료일"
         )
-        end_in = gr.DateTime(
-            LAST_DAY, include_time=False, type="string", label="종료일"
-        )
-        stat_zone_in = gr.Dropdown(
-            choices=EVENT_ZONES, value=core.ALL, label="구역 필터"
-        )
-        stat_mode_in = gr.Radio(
-            choices=["위험구역 침범만", "전체 이벤트"],
-            value="위험구역 침범만",
-            label="집계 대상",
-        )
+        query_btn = gr.Button("이력 조회", variant="primary")
+        reset_stats_btn = gr.Button("초기화")
 
     with gr.Row():
-        search_btn = gr.Button("통계 조회", variant="primary")
-        clear_stat_btn = gr.Button("조건 초기화")
+        hour_plot = gr.Plot(value=init_hour_fig, label="시간대별(0~23시) 침범 추이")
+        zone_plot = gr.Plot(value=init_zone_fig, label="요일별(월~일) 침범 건수")
 
-    with gr.Row():
-        kpi_total = gr.Textbox(label="총 건수", interactive=False)
-        kpi_avg = gr.Textbox(label="하루 평균", interactive=False)
-        kpi_zone = gr.Textbox(label="가장 많은 구역", interactive=False)
-        kpi_hour = gr.Textbox(label="가장 많은 시간", interactive=False)
-
-    stat_notice_out = gr.Textbox(label="조회 안내", interactive=False)
-
-    with gr.Tab("차트 한눈에 (시간대별 · 구역별)"):
+    with gr.Tab("과거 침범 이력 목록 (events.csv)"):
+        stat_table = gr.Dataframe(
+            value=init_list_df,
+            interactive=False,
+            max_height=260,
+            label="조회된 위험구역 침범 이력",
+        )
+        # [다운로드 부문] 클릭 한 번으로 즉시 CSV / JSON 내려받기 (gr.DownloadButton)
         with gr.Row():
-            hour_plot_out = gr.Plot(label="시간대별 침입 추이 (0~23시)")
-            zone_plot_out = gr.Plot(label="구역별 침입 건수")
+            csv_down_btn = gr.DownloadButton(
+                "CSV 다운로드",
+                value=init_hist_csv,
+                variant="primary",
+            )
+            json_down_btn = gr.DownloadButton(
+                "JSON 다운로드",
+                value=init_hist_json,
+            )
 
-    with gr.Tab("침입 상세 목록"):
-        stat_list_out = gr.Dataframe(interactive=False, label="조건별 이벤트 목록")
+    with gr.Tab("오늘 점검 이력 (방금 분석한 기록)"):
+        today_log_table = gr.Dataframe(
+            value=EMPTY_TODAY_LOG,
+            interactive=False,
+            max_height=220,
+            label="오늘 점검 기록 (정상 · 침범 자동 누적)",
+        )
+        with gr.Row():
+            today_csv_btn = gr.DownloadButton(
+                "CSV 다운로드",
+                value=None,
+                variant="primary",
+            )
+            today_json_btn = gr.DownloadButton(
+                "JSON 다운로드",
+                value=None,
+            )
 
-    # ============================================================
-    # 4. 이벤트 연결
-    # ============================================================
-    analyze_inputs = [photo_in, brightness_in, contrast_in, zone_in]
-    analyze_outputs = [marked_out, crop_out, mask_out, status_out, summary_out]
-
-    analyze_btn.click(run_analyze, inputs=analyze_inputs, outputs=analyze_outputs)
-    brightness_in.release(run_analyze, inputs=analyze_inputs, outputs=analyze_outputs)
-    contrast_in.release(run_analyze, inputs=analyze_inputs, outputs=analyze_outputs)
-    zone_in.change(run_analyze, inputs=analyze_inputs, outputs=analyze_outputs)
-
-    # 야간 추천값 적용 후 바로 분석까지 이어서 실행
-    night_btn.click(
-        apply_night_preset, inputs=None, outputs=[brightness_in, contrast_in]
-    ).then(run_analyze, inputs=analyze_inputs, outputs=analyze_outputs)
-
-    # 사진이 바뀌거나 지워지면 이전 결과 비우기
-    photo_in.change(
-        clear_photo_results,
-        inputs=None,
-        outputs=analyze_outputs + [action_msg_out],
-    )
-
-    reset_btn.click(
-        reset_photo_controls,
-        inputs=None,
-        outputs=[brightness_in, contrast_in, zone_in] + analyze_outputs + [action_msg_out],
-    )
-    save_btn.click(save_marked_image, inputs=marked_out, outputs=action_msg_out)
-    record_btn.click(
-        record_check_result,
-        inputs=[check_history, zone_in, status_out, summary_out],
-        outputs=[check_history, check_log_df, action_msg_out],
-    )
-
-    # 통계 이벤트 연결
-    stat_inputs = [start_in, end_in, stat_zone_in, stat_mode_in]
-    stat_outputs = [
-        kpi_total,
-        kpi_avg,
-        kpi_zone,
-        kpi_hour,
-        stat_notice_out,
-        hour_plot_out,
-        zone_plot_out,
-        stat_list_out,
+    # =================================================================
+    # [화면 핵심 6] 이벤트 연결 — 사진을 올리거나 버튼을 누르면 어떤 함수가 돌지 지정
+    # =================================================================
+    photo_inputs = [
+        photo_in,
+        events_state,
+        today_history_state,
+        start_date,
+        end_date,
+        marked_out,
+        cropped_out,
+    ]
+    photo_outputs = [
+        clock_md,
+        kpi_live_card,
+        kpi_today_card,
+        kpi_total_card,
+        kpi_avg_card,
+        kpi_hour_card,
+        marked_out,
+        cropped_out,
+        events_state,
+        today_history_state,
+        today_log_table,
+        end_date,
+        hour_plot,
+        zone_plot,
+        stat_table,
+        csv_down_btn,
+        json_down_btn,
+        today_csv_btn,
+        today_json_btn,
     ]
 
-    period_in.change(
-        pick_period, inputs=period_in, outputs=[start_in, end_in]
-    ).then(update_dashboard, inputs=stat_inputs, outputs=stat_outputs)
+    gr.on(
+        triggers=[run_btn.click, photo_in.change],
+        fn=run_analysis,
+        inputs=photo_inputs,
+        outputs=photo_outputs,
+    )
+    reset_btn.click(
+        reset_photo_panel,
+        inputs=None,
+        outputs=[photo_in, clock_md, kpi_live_card, marked_out, cropped_out],
+    )
+
+    stat_inputs = [start_date, end_date, events_state]
+    stat_outputs = [
+        clock_md,
+        kpi_total_card,
+        kpi_avg_card,
+        kpi_hour_card,
+        hour_plot,
+        zone_plot,
+        stat_table,
+        csv_down_btn,
+        json_down_btn,
+    ]
 
     gr.on(
-        triggers=[search_btn.click, stat_zone_in.change, stat_mode_in.change],
-        fn=update_dashboard,
+        triggers=[query_btn.click, start_date.change, end_date.change],
+        fn=update_stats,
         inputs=stat_inputs,
         outputs=stat_outputs,
     )
-    clear_stat_btn.click(
-        reset_dashboard_filters,
-        inputs=None,
-        outputs=[period_in, start_in, end_in, stat_zone_in, stat_mode_in],
-    ).then(update_dashboard, inputs=stat_inputs, outputs=stat_outputs)
-
-    # 화면을 처음 열 때 통계 기본값 자동 표시
-    demo.load(update_dashboard, inputs=stat_inputs, outputs=stat_outputs)
+    reset_stats_btn.click(
+        reset_stats_filters,
+        inputs=events_state,
+        outputs=[start_date, end_date],
+    ).then(update_stats, inputs=stat_inputs, outputs=stat_outputs)
 
 
-# ============================================================
-# 5. 실행 전 전체 조합 검산 및 서버 실행
-# ============================================================
-def run_self_check():
-    """화면 실행 전 사진 5종과 통계 조합 합계 검산을 수행한다."""
-    print("=== 위험구역 침입 감지판 실행 전 자체 시험 ===")
-    for path, b_val, c_val in [
-        (SAMPLES[0], 0, 1.0),
-        (SAMPLES[1], 0, 1.0),
-        (SAMPLES[1], 0, 3.0),
-        (SAMPLES[2], 0, 3.0),
-        (SAMPLES[3], 0, 1.0),
-    ]:
-        img = core.read_photo(path)
-        _, _, _, st, _ = run_analyze(img, b_val, c_val, "위험구역")
-        print(f"  {os.path.basename(path)} (대비 {c_val}) → {st}")
+# =====================================================================
+# 6. 화면 실행 전 단위 시험 및 실행
+# =====================================================================
+def run_app_tests():
+    print("\n=== [3] 시연용 정상 / 1명 / 2명 / 3명 침입 자동 반영 시험 ===")
+    safe_img = safe_read_photo("data/zone_samples/A_safe_empty_zone.png")
+    img_2 = safe_read_photo("data/zone_samples/C_intrusion_two_workers.png")
+    img_3 = safe_read_photo("data/zone_samples/C_intrusion_three_workers.png")
 
-    _, _, _, st_empty, msg_empty = run_analyze(None, 0, 1.0, "위험구역")
-    print(f"  빈 사진 예외 → {st_empty}: {msg_empty}")
+    r_safe = run_analysis(safe_img, events, [], DEFAULT_START, DEFAULT_END, init_res["marked"], init_res["cropped"])
+    assert r_safe[1]["elem_classes"] == ["kpi-card", "kpi-green"] and len(r_safe[14]) == 54
+    print(f"  [정상] 카드=녹색 | 오늘침입={r_safe[2].splitlines()[1]} | 오늘이력={len(r_safe[9])}건 | 총침범={len(r_safe[14])}건")
 
-    matched = 0
-    zero_count = 0
-    for z_name in EVENT_ZONES:
-        for mode in ["위험구역 침범만", "전체 이벤트"]:
-            _, _, _, _, notice, h_fig, z_fig, lst = update_dashboard(
-                FIRST_DAY, LAST_DAY, z_name, mode
-            )
-            if h_fig is None and z_fig is None and len(lst) == 0:
-                zero_count += 1
-            else:
-                z_sum = int(sum(z_fig.data[0].y)) if len(z_fig.data) == 1 else int(
-                    sum(sum(trace.y) for trace in z_fig.data)
-                )
-                h_sum = int(sum(h_fig.data[0].y))
-                if len({len(lst), z_sum, h_sum}) == 1:
-                    matched += 1
-    print(f"  통계 조합 {len(EVENT_ZONES) * 2}개 검산 → 합계 일치 {matched} / 결과 없음 {zero_count}")
+    r_two = run_analysis(img_2, r_safe[8], r_safe[9], DEFAULT_START, r_safe[11], r_safe[6], r_safe[7])
+    assert r_two[1]["elem_classes"] == ["kpi-card", "kpi-red"] and len(r_two[14]) == 55
+    print(f"  [침범 2명] 카드=빨강({r_two[1]['value'].splitlines()[1]}) | 오늘침입={r_two[2].splitlines()[1]} | 오늘이력={len(r_two[9])}건 | 총침범={len(r_two[14])}건")
+
+    r_three = run_analysis(img_3, r_two[8], r_two[9], DEFAULT_START, r_two[11], r_two[6], r_two[7])
+    assert r_three[1]["elem_classes"] == ["kpi-card", "kpi-red"] and len(r_three[14]) == 56
+    print(f"  [침범 3명] 카드=빨강({r_three[1]['value'].splitlines()[1]}) | 오늘침입={r_three[2].splitlines()[1]} ({r_three[2].splitlines()[2]}) | 총침범={len(r_three[14])}건")
+
+    wrong = run_analysis(np.zeros((180, 320, 3), dtype=np.uint8), events, [], DEFAULT_START, DEFAULT_END, init_res["marked"], init_res["cropped"])
+    print(f"  [예외 320x180] 카드={wrong[1]['value'].splitlines()[1]} ({wrong[1]['value'].splitlines()[2]})")
+    print("===========================================================")
 
 
 if __name__ == "__main__":
-    run_self_check()
-    demo.launch()
+    run_core_tests()
+    run_app_tests()
+    demo.launch(
+        theme=BLACK_THEME,
+        css=DASHBOARD_CSS,
+        js=FORCE_DARK_JS,
+        head=NO_TRANSLATE_HEAD,
+        share=True,
+    )

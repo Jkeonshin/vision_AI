@@ -6,10 +6,12 @@ import zipfile
 import cv2
 import numpy as np
 
-DATA_DIR = "data"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WORK_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+DATA_DIR = os.path.join(WORK_DIR, "data")
 OUT_DIR = os.path.join(DATA_DIR, "zone_samples")
 DEMO_DIR = os.path.join(DATA_DIR, "demo_samples")
-ZIP_PATH = "시연용_CCTV_이미지_모음.zip"
+ZIP_PATH = os.path.join(BASE_DIR, "docs", "시연용_CCTV_이미지_모음.zip")
 
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(DEMO_DIR, exist_ok=True)

@@ -16,10 +16,18 @@ stages = [
     "담당자": "안전관리자", "확인 항목": "월간 조치 완료율"},
 ]
 
-df = pd.DataFrame(stages)
-print(df.DataFrame)
+df = pd.DataFrame(stages) # 딕셔너리 1개 = 표의 한 줄
 print(df.to_string(index=False))
-print("담당자별 단계 수 :", df["담당자"].size.to_dict())
+print("담당자별 단계 수:", df.groupby("담당자").size().to_dict())
+fig = go.Figure(go.Table(
+    header=dict(values=list(df.columns), fill_color="#5D77FB", font=dict(color="white")), # 머리글
+    cells=dict(values=[df[c] for c in df.columns], align="left", height=30))) # 본문(열 단위)
+fig.update_layout(title="관제 시스템 단계표 - 단계마다 담당자 1명", width=950, height=420)
+os.makedirs("out", exist_ok=True)
+df.to_csv("out/stages.csv", index=False, encoding="utf-8-sig") # 엑셀에서 한글이 안 깨지게
+fig.write_html("out/stages.html") # 브라우저로 여는 파일
 
-# fig = go.Figure(data=[go.Table(
-#     header=dict[str, list[str]](values=["단계", "하는 일", "담당자", "확인 항목"]),
+
+
+
+
